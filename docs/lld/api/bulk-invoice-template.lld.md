@@ -11,8 +11,8 @@ In scope:
 
 - Generate XML compatible with `POST /api/v1/bulk-invoices/import`.
 - Let testers choose invoice count and maximum line count.
-- Use active VAT rates from configuration.
-- Persist generated batch metadata and XML payload for audit and download.
+- Use active VAT rates from the `vat_rate` table.
+- Return generated XML directly from the API without storing metadata or payload.
 
 Out of scope:
 
@@ -22,34 +22,30 @@ Out of scope:
 
 ## Source Inputs
 
-- JSON generator request.
+- Query parameter generator request.
 - Active VAT rates from `vat_rate`.
 - XML contract in `docs/lld/api/bulk-invoice-template.xml`.
-- Current UTC clock and ID generator.
+- Current UTC clock and random provider.
 
 ## Terms
 
-- `TemplateBatch`: `import_batch` row with `source_type = generated_template`.
-- `Generated XML`: XML payload returned to the caller and stored with the batch.
+- `Generated XML`: XML payload returned to the caller.
 - `Line count range`: random line count from `1` to
   `maxNumberOfLinesPerInvoice`.
 
 ## API Contract
 
-### POST `/api/v1/bulk-invoices/template`
+### GET `/api/v1/bulk-invoices/template`
 
 Generates one XML document.
 
-Request:
+Query parameters:
 
-```json
-{
-  "numberOfInvoices": 10,
-  "maxNumberOfLinesPerInvoice": 5
-}
+```text
+GET /api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5
 ```
 
-Request rules:
+Query parameter rules:
 
 - `numberOfInvoices` required, integer from `1` to `1000`.
 - `maxNumberOfLinesPerInvoice` required, integer from `1` to `100`.
@@ -63,7 +59,6 @@ Success response, HTTP `200`:
 - Body is XML.
 - `Content-Type: application/xml; charset=utf-8`.
 - `Content-Disposition: attachment; filename="bulk-invoices-template.xml"`.
-- `X-Template-Batch-Id`: generated batch ID.
 
 Validation error response, HTTP `400`:
 
@@ -79,14 +74,14 @@ Validation error response, HTTP `400`:
 }
 ```
 
-Optional metadata endpoint or wrapper response can use:
+Optional wrapper response, if raw XML download is not used, can use:
 
 ```json
 {
-  "templateBatchId": "1c0f9cb7-6a1b-4a8e-8d3f-7f30e17d2c41",
   "invoiceCount": 10,
   "generatedAtUtc": "2026-06-18T12:00:00Z",
-  "downloadFileName": "bulk-invoices-template.xml"
+  "downloadFileName": "bulk-invoices-template.xml",
+  "xml": "<VatDeclarationImport version=\"1.0\">...</VatDeclarationImport>"
 }
 ```
 
@@ -108,30 +103,27 @@ Do not return JSON wrapper and raw XML in the same response.
 
 ## Generation Flow
 
-1. Validate JSON request.
+1. Validate query parameters.
 2. Load active VAT rates from `vat_rate`.
 3. Generate invoice headers, parties, addresses, lines, and totals.
 4. Serialize XML with deterministic element order and UTF-8 encoding.
 5. Validate generated XML by the same XML parser and validator used by the
    import API.
-6. Persist `import_batch` with `source_type = generated_template`,
-   `status = completed`, request metadata, counters, payload hash, and XML
-   payload reference.
-7. Return XML body with download headers.
+6. Return XML body with download headers.
 
 ## Persistence
 
-- Save one `import_batch` per template generation.
-- Store generator request values and XML payload reference on the batch or
-  related storage.
+- No persistence is required for template generation.
+- Do not write `import_batch`, generated XML, request metadata, payload hashes,
+  or download records to the database.
 - Do not create production `invoice` or `invoice_line` rows for generated
   templates.
-- Generated batches can be imported later through the import API as normal
-  upload batches.
+- Generated XML can be imported later through the import API as a normal upload
+  only when the caller submits it in a separate request.
 
 ## Validation Rules
 
-- Request body required and must be valid JSON.
+- Query parameters required and must be valid integers.
 - Reject invoice count outside `1..1000` with `invalid_range`.
 - Reject max line count outside `1..100` with `invalid_range`.
 - Reject generation when no active VAT rates exist with `missing_vat_rates`.
@@ -140,45 +132,36 @@ Do not return JSON wrapper and raw XML in the same response.
 
 ## Error Handling
 
-- `invalid_json`: request body is not valid JSON.
-- `missing_required_field`: required request field is missing.
-- `invalid_range`: numeric request field is outside allowed range.
+- `missing_required_field`: required query parameter is missing.
+- `invalid_format`: query parameter is not a valid integer.
+- `invalid_range`: numeric query parameter is outside allowed range.
 - `missing_vat_rates`: no active VAT rates configured.
 - `generation_failed`: unexpected generation or serialization failure.
 
 ## Logging And Audit
 
-- Log template generation start and finish with correlation ID, template batch
-  ID, user ID when available, invoice count, max line count, status, and
-  duration.
+- Log template generation start and finish with correlation ID, user ID when
+  available, invoice count, max line count, status, and duration.
 - Do not log full generated XML or tax numbers.
-- Persist generated payload reference for audit and repeat download.
-
-## Idempotency And Retry
-
-- Template generation is not idempotent by default because generated values can
-  differ per call.
-- If `Idempotency-Key` is provided, return the same generated XML for replay in
-  the same user or tenant scope.
-- Replayed template generation must not create a second `import_batch`.
+- Do not persist generated payload references for audit or repeat download.
 
 ## Edge Cases
 
 - `numberOfInvoices = 1` and `maxNumberOfLinesPerInvoice = 1` must generate a
   valid minimal XML.
 - Maximum request `1000 * 100` lines must respect configured response and
-  storage limits.
+  memory limits.
 - VAT rate `0` must produce `vatAmount = 0.00` and `grossTotal = netTotal`.
 - Generated inbound and outbound invoices both use seller-based duplicate keys
   when later imported.
 
 ## .NET Implementation Notes
 
-- Use request DTO `BulkInvoiceTemplateRequest`.
+- Bind query parameters to `BulkInvoiceTemplateQuery`.
 - Use services such as `BulkInvoiceTemplateService`,
   `GeneratedInvoiceFactory`, `BulkInvoiceXmlWriter`, and `VatRateResolver`.
 - Reuse import DTOs, total calculator, and import validator where possible.
-- Use async persistence and pass `CancellationToken`.
+- Pass `CancellationToken` through generation and validation operations.
 
 ## Assumptions
 
@@ -192,19 +175,19 @@ Do not return JSON wrapper and raw XML in the same response.
 - `GivenMinCounts_WhenTemplateGenerated_ThenOneInvoiceWithOneLineExists`
 - `GivenMaxCounts_WhenTemplateGenerated_ThenCountersAndXmlAreConsistent`
 - `GivenVatRateZero_WhenLineGenerated_ThenVatAmountIsZero`
-- `GivenInvalidRange_WhenRequestValidated_ThenInvalidRangeErrorReturned`
+- `GivenInvalidRange_WhenQueryValidated_ThenInvalidRangeErrorReturned`
 - `GivenNoActiveVatRates_WhenGenerated_ThenMissingVatRatesErrorReturned`
-- `GivenIdempotencyKeyReplay_WhenGenerated_ThenSameBatchAndXmlReturned`
+- `GivenTemplateGenerated_WhenCompleted_ThenNoDatabaseWritesOccur`
 
-Mock repositories, clock, ID generator, and random provider. Do not mock pure XML
+Mock clock, VAT rate query, and random provider. Do not mock pure XML
 writer tests.
 
 ## Contract Test Strategy
 
 - Keep `bulk-invoice-template.xml` as the sample-valid fixture.
 - Validate generated XML against importer parser and validator.
-- Verify `Content-Type`, `Content-Disposition`, `X-Template-Batch-Id`, status
-  codes, and JSON error body.
+- Verify `Content-Type`, `Content-Disposition`, status codes, and JSON error
+  body.
 - Verify generated XML remains backward compatible for XML version `1.0`.
 - API provider owns route and response headers.
 - Template API owns generated XML compatibility with importer API.
