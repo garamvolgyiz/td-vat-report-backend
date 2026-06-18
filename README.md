@@ -40,13 +40,19 @@ is an idempotent SQL script that keeps the active VAT rates required by the
 template generator available. The template endpoint does not create tables and
 does not persist generated XML.
 
+`src/VatReport.Api/Migrations/Scripts/20260618000300_BulkInvoiceTemplateCreatorNoSchemaChanges.sql`
+records the template creator API change as a no-schema migration step because
+`invoiceNumberPrefix` is request-only data.
+
 ## Bulk Invoice Template
 
 Endpoint:
 
 - `GET /api/v1/bulk-invoices/template`
 - Query parameters: `numberOfInvoices` from `1` to `1000`,
-  `maxNumberOfLinesPerInvoice` from `1` to `100`
+  `maxNumberOfLinesPerInvoice` from `1` to `100`,
+  optional `invoiceNumberPrefix` up to `20` characters using letters, digits,
+  `.`, `_`, `/`, and `-`
 - Returns `application/xml; charset=utf-8`
 - Sets `Content-Disposition: attachment; filename="bulk-invoices-template.xml"`
 
@@ -54,7 +60,7 @@ Generate a test XML file:
 
 ```bash
 curl -OJ \
-  'http://localhost:5003/api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5'
+  'http://localhost:5003/api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5&invoiceNumberPrefix=TEST-'
 ```
 
 Validation error example:

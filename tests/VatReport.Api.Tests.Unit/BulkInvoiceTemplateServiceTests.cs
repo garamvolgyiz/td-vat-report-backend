@@ -12,7 +12,7 @@ public sealed class BulkInvoiceTemplateServiceTests
     {
         var service = CreateService([27m], new MinRandom());
 
-        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("2", "3"), CancellationToken.None);
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("2", "3", null), CancellationToken.None);
 
         Assert.True(result.Success);
         var parser = new BulkInvoiceXmlParser();
@@ -32,7 +32,7 @@ public sealed class BulkInvoiceTemplateServiceTests
     {
         var service = CreateService([27m], new MinRandom());
 
-        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1"), CancellationToken.None);
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null), CancellationToken.None);
 
         var (document, errors) = new BulkInvoiceXmlParser().Parse(Encoding.UTF8.GetBytes(result.Xml!));
         Assert.True(result.Success);
@@ -47,7 +47,7 @@ public sealed class BulkInvoiceTemplateServiceTests
     {
         var service = CreateService([27m], new MaxRandom());
 
-        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("3", "4"), CancellationToken.None);
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("3", "4", null), CancellationToken.None);
 
         var (document, errors) = new BulkInvoiceXmlParser().Parse(Encoding.UTF8.GetBytes(result.Xml!));
         Assert.True(result.Success);
@@ -61,7 +61,7 @@ public sealed class BulkInvoiceTemplateServiceTests
     {
         var service = CreateService([0m], new MinRandom());
 
-        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1"), CancellationToken.None);
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null), CancellationToken.None);
 
         var (document, _) = new BulkInvoiceXmlParser().Parse(Encoding.UTF8.GetBytes(result.Xml!));
         var line = document!.Invoices[0].Lines[0];
@@ -75,7 +75,7 @@ public sealed class BulkInvoiceTemplateServiceTests
     {
         var service = CreateService([27m], new MinRandom());
 
-        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("0", "101"), CancellationToken.None);
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("0", "101", null), CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Contains(result.Errors, error => error.Field == "numberOfInvoices" && error.ErrorCode == "invalid_range");
@@ -87,7 +87,7 @@ public sealed class BulkInvoiceTemplateServiceTests
     {
         var service = CreateService([27m], new MinRandom());
 
-        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("abc", "1"), CancellationToken.None);
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("abc", "1", null), CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Contains(result.Errors, error => error.Field == "numberOfInvoices" && error.ErrorCode == "invalid_format");
@@ -98,10 +98,46 @@ public sealed class BulkInvoiceTemplateServiceTests
     {
         var service = CreateService([], new MinRandom());
 
-        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1"), CancellationToken.None);
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null), CancellationToken.None);
 
         Assert.False(result.Success);
         Assert.Contains(result.Errors, error => error.ErrorCode == "missing_vat_rates");
+    }
+
+    [Fact]
+    public async Task GivenInvoiceNumberPrefix_WhenTemplateGenerated_ThenInvoiceNumbersStartWithPrefix()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", " TEST- "), CancellationToken.None);
+
+        var (document, errors) = new BulkInvoiceXmlParser().Parse(Encoding.UTF8.GetBytes(result.Xml!));
+        Assert.True(result.Success);
+        Assert.Empty(errors);
+        Assert.StartsWith("TEST-", document!.Invoices[0].InvoiceNumber);
+        Assert.Equal("TEST-OUT-2026-0001", document.Invoices[0].InvoiceNumber);
+    }
+
+    [Fact]
+    public async Task GivenInvalidInvoiceNumberPrefix_WhenQueryValidated_ThenInvalidFormatErrorReturned()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", "BAD PREFIX"), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Field == "invoiceNumberPrefix" && error.ErrorCode == "invalid_format");
+    }
+
+    [Fact]
+    public async Task GivenLongInvoiceNumberPrefix_WhenQueryValidated_ThenInvalidRangeErrorReturned()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", "ABCDEFGHIJKLMNOPQRSTU"), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Field == "invoiceNumberPrefix" && error.ErrorCode == "invalid_range");
     }
 
     private static BulkInvoiceTemplateService CreateService(decimal[] vatRates, IBulkInvoiceTemplateRandom random)
@@ -109,6 +145,7 @@ public sealed class BulkInvoiceTemplateServiceTests
         return new BulkInvoiceTemplateService(
             new StubVatRateProvider(vatRates),
             random,
+            new FixedTimeProvider(),
             new BulkInvoiceXmlParser(),
             new BulkInvoiceValidator(),
             NullLogger<BulkInvoiceTemplateService>.Instance);
@@ -131,5 +168,13 @@ public sealed class BulkInvoiceTemplateServiceTests
     private sealed class MaxRandom : IBulkInvoiceTemplateRandom
     {
         public int Next(int minValue, int maxValue) => maxValue - 1;
+    }
+
+    private sealed class FixedTimeProvider : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+        {
+            return new DateTimeOffset(2026, 6, 18, 12, 0, 0, TimeSpan.Zero);
+        }
     }
 }

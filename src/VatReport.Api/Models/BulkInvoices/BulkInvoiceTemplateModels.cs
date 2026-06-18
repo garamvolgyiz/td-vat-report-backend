@@ -1,6 +1,9 @@
 namespace VatReport.Api.Models.BulkInvoices;
 
-public sealed record BulkInvoiceTemplateQuery(string? NumberOfInvoices, string? MaxNumberOfLinesPerInvoice);
+public sealed record BulkInvoiceTemplateQuery(
+    string? NumberOfInvoices,
+    string? MaxNumberOfLinesPerInvoice,
+    string? InvoiceNumberPrefix);
 
 public sealed record BulkInvoiceTemplateResult(
     bool Success,

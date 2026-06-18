@@ -48,6 +48,7 @@ builder.Services.AddScoped<BulkInvoiceXmlParser>();
 builder.Services.AddScoped<BulkInvoiceValidator>();
 builder.Services.AddScoped<IBulkInvoiceImportService, BulkInvoiceImportService>();
 builder.Services.AddScoped<IBulkInvoiceTemplateVatRateProvider, BulkInvoiceTemplateVatRateProvider>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IBulkInvoiceTemplateRandom, BulkInvoiceTemplateRandom>();
 builder.Services.AddScoped<IBulkInvoiceTemplateService, BulkInvoiceTemplateService>();
 

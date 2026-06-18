@@ -42,13 +42,20 @@ Generates one XML document.
 Query parameters:
 
 ```text
-GET /api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5
+GET /api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5&invoiceNumberPrefix=TEST-
 ```
 
 Query parameter rules:
 
 - `numberOfInvoices` required, integer from `1` to `1000`.
 - `maxNumberOfLinesPerInvoice` required, integer from `1` to `100`.
+- `invoiceNumberPrefix` optional, string, trimmed, default empty.
+- `invoiceNumberPrefix` max length is `20`.
+- `invoiceNumberPrefix` may contain letters, digits, `.`, `_`, `/`, and `-`.
+- Generated `invoiceNumber` is `{invoiceNumberPrefix}{generatedBaseNumber}`.
+- Generator does not insert a separator after `invoiceNumberPrefix`; caller must
+  include it in the prefix when needed.
+- Resulting `invoiceNumber` must still be at most `50` characters.
 - Generator chooses a random line count from `1..maxNumberOfLinesPerInvoice`
   for each invoice.
 - Generator can randomize direction, seller, buyer, dates, VAT rate, quantity,
@@ -95,6 +102,8 @@ Do not return JSON wrapper and raw XML in the same response.
 - Each invoice includes `direction`, `invoiceNumber`, `issueDate`,
   `performanceDate`, `currency`, `exchangeRate`, `totals`, `seller`, `buyer`,
   and `lines`.
+- Each generated `invoiceNumber` uses the optional `invoiceNumberPrefix` before
+  the generated base number and remains unique inside the generated XML.
 - Each seller and buyer includes one address with correct `addressRole`.
 - Each line includes `lineNumber`, `name`, `quantity`, `unitPriceNet`,
   `netTotal`, `vatRate`, `vatAmount`, and `grossTotal`.
@@ -106,10 +115,12 @@ Do not return JSON wrapper and raw XML in the same response.
 1. Validate query parameters.
 2. Load active VAT rates from `vat_rate`.
 3. Generate invoice headers, parties, addresses, lines, and totals.
-4. Serialize XML with deterministic element order and UTF-8 encoding.
-5. Validate generated XML by the same XML parser and validator used by the
+4. Build invoice numbers with the validated optional prefix and generated base
+   numbers.
+5. Serialize XML with deterministic element order and UTF-8 encoding.
+6. Validate generated XML by the same XML parser and validator used by the
    import API.
-6. Return XML body with download headers.
+7. Return XML body with download headers.
 
 ## Persistence
 
@@ -126,6 +137,10 @@ Do not return JSON wrapper and raw XML in the same response.
 - Query parameters required and must be valid integers.
 - Reject invoice count outside `1..1000` with `invalid_range`.
 - Reject max line count outside `1..100` with `invalid_range`.
+- Reject `invoiceNumberPrefix` longer than `20` with `invalid_range`.
+- Reject `invoiceNumberPrefix` containing unsupported characters with
+  `invalid_format`.
+- Reject generated invoice numbers longer than `50` with `invalid_range`.
 - Reject generation when no active VAT rates exist with `missing_vat_rates`.
 - All generated amounts use `decimal` math and 0.01 rounding.
 - Generated XML must pass import validator before response.
@@ -134,14 +149,18 @@ Do not return JSON wrapper and raw XML in the same response.
 
 - `missing_required_field`: required query parameter is missing.
 - `invalid_format`: query parameter is not a valid integer.
+- `invalid_format`: `invoiceNumberPrefix` contains unsupported characters.
 - `invalid_range`: numeric query parameter is outside allowed range.
+- `invalid_range`: `invoiceNumberPrefix` or generated invoice number exceeds
+  allowed length.
 - `missing_vat_rates`: no active VAT rates configured.
 - `generation_failed`: unexpected generation or serialization failure.
 
 ## Logging And Audit
 
 - Log template generation start and finish with correlation ID, user ID when
-  available, invoice count, max line count, status, and duration.
+  available, invoice count, max line count, invoice number prefix length,
+  status, and duration.
 - Do not log full generated XML or tax numbers.
 - Do not persist generated payload references for audit or repeat download.
 
@@ -154,6 +173,9 @@ Do not return JSON wrapper and raw XML in the same response.
 - VAT rate `0` must produce `vatAmount = 0.00` and `grossTotal = netTotal`.
 - Generated inbound and outbound invoices both use seller-based duplicate keys
   when later imported.
+- Empty `invoiceNumberPrefix` keeps existing generated invoice number format.
+- `invoiceNumberPrefix=TEST-` generates invoice numbers such as
+  `TEST-OUT-2026-0001`.
 
 ## .NET Implementation Notes
 
@@ -161,6 +183,7 @@ Do not return JSON wrapper and raw XML in the same response.
 - Use services such as `BulkInvoiceTemplateService`,
   `GeneratedInvoiceFactory`, `BulkInvoiceXmlWriter`, and `VatRateResolver`.
 - Reuse import DTOs, total calculator, and import validator where possible.
+- Keep prefix validation in query validation before generation starts.
 - Pass `CancellationToken` through generation and validation operations.
 
 ## Assumptions
@@ -168,6 +191,8 @@ Do not return JSON wrapper and raw XML in the same response.
 - XML version `1.0` is the only generated MVP version.
 - HUF is the generated MVP currency.
 - Random generation does not need cryptographic randomness.
+- Generated base invoice numbers keep the existing direction/year/sequence
+  format, for example `OUT-2026-0001`.
 
 ## Unit Test Strategy
 
@@ -176,6 +201,8 @@ Do not return JSON wrapper and raw XML in the same response.
 - `GivenMaxCounts_WhenTemplateGenerated_ThenCountersAndXmlAreConsistent`
 - `GivenVatRateZero_WhenLineGenerated_ThenVatAmountIsZero`
 - `GivenInvalidRange_WhenQueryValidated_ThenInvalidRangeErrorReturned`
+- `GivenInvoiceNumberPrefix_WhenTemplateGenerated_ThenInvoiceNumbersStartWithPrefix`
+- `GivenInvalidInvoiceNumberPrefix_WhenQueryValidated_ThenInvalidFormatErrorReturned`
 - `GivenNoActiveVatRates_WhenGenerated_ThenMissingVatRatesErrorReturned`
 - `GivenTemplateGenerated_WhenCompleted_ThenNoDatabaseWritesOccur`
 
@@ -186,6 +213,8 @@ writer tests.
 
 - Keep `bulk-invoice-template.xml` as the sample-valid fixture.
 - Validate generated XML against importer parser and validator.
+- Verify optional `invoiceNumberPrefix` query parameter affects generated
+  `invoiceNumber` values without changing XML shape.
 - Verify `Content-Type`, `Content-Disposition`, status codes, and JSON error
   body.
 - Verify generated XML remains backward compatible for XML version `1.0`.

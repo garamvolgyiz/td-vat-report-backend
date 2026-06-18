@@ -55,6 +55,31 @@ public sealed class BulkInvoiceImportApiTests : IClassFixture<CustomWebApplicati
     }
 
     [Fact]
+    public async Task Template_applies_invoice_number_prefix()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=1&maxNumberOfLinesPerInvoice=1&invoiceNumberPrefix=TEST-");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("<invoiceNumber>TEST-OUT-2026-0001</invoiceNumber>", body);
+    }
+
+    [Fact]
+    public async Task Template_returns_bad_request_for_invalid_invoice_number_prefix()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=1&maxNumberOfLinesPerInvoice=1&invoiceNumberPrefix=BAD%20PREFIX");
+        var payload = await response.Content.ReadFromJsonAsync<BulkInvoiceTemplateErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Contains(payload!.Errors, error => error.Field == "invoiceNumberPrefix" && error.ErrorCode == "invalid_format");
+    }
+
+    [Fact]
     public async Task Import_accepts_application_xml()
     {
         var client = factory.CreateApiClient(true);
@@ -91,6 +116,7 @@ public sealed class BulkInvoiceImportApiTests : IClassFixture<CustomWebApplicati
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("/api/v1/bulk-invoices/template", body);
         Assert.Contains("/api/v1/bulk-invoices/import", body);
+        Assert.Contains("invoiceNumberPrefix", body);
         Assert.Contains("multipart/form-data", body);
     }
 }
