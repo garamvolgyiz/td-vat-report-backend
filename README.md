@@ -49,6 +49,11 @@ records the template creator API change as a no-schema migration step because
 records the issue date generator controls as another no-schema step because
 template request parameters are not persisted.
 
+`src/VatReport.Api/Migrations/Scripts/20260618000500_AddVatDeclarationReportIndexes.sql`
+adds idempotent read-path indexes for VAT declaration report filtering and
+aggregation. Reports are generated from existing import tables and are not
+persisted.
+
 ## Bulk Invoice Template
 
 Endpoint:
@@ -117,6 +122,55 @@ curl -i \
   -H 'Idempotency-Key: demo-import-002' \
   -F 'file=@docs/lld/api/bulk-invoice-template.xml;type=application/xml' \
   http://localhost:5003/api/v1/bulk-invoices/import
+```
+
+## VAT Declaration Report
+
+Seller selector endpoint:
+
+- `GET /api/v1/sellers`
+- Returns `{ "items": [] }` when no sellers exist
+- Items include `id`, `name`, and `taxNumber`
+
+List sellers:
+
+```bash
+curl -i http://localhost:5003/api/v1/sellers
+```
+
+JSON report endpoint:
+
+- `GET /api/v1/vat-declarations/report`
+- Required query parameters: `sellerId`, `dateFrom=yyyy-MM-dd`,
+  `dateTo=yyyy-MM-dd`
+- Returns header plus inbound/outbound VAT-level totals
+
+Generate JSON report:
+
+```bash
+curl -i \
+  'http://localhost:5003/api/v1/vat-declarations/report?sellerId=8c4e5d7c-5bb1-4af2-9a19-c4c8d1df7ce2&dateFrom=2026-06-01&dateTo=2026-06-18'
+```
+
+PDF report endpoint:
+
+- `GET /api/v1/vat-declarations/report/pdf`
+- Uses the same query parameters and aggregation as the JSON report
+- Returns `application/pdf`
+- Sets `Content-Disposition: attachment; filename="vat-declaration-report.pdf"`
+
+Download PDF report:
+
+```bash
+curl -OJ \
+  'http://localhost:5003/api/v1/vat-declarations/report/pdf?sellerId=8c4e5d7c-5bb1-4af2-9a19-c4c8d1df7ce2&dateFrom=2026-06-01&dateTo=2026-06-18'
+```
+
+Validation error example:
+
+```bash
+curl -i \
+  'http://localhost:5003/api/v1/vat-declarations/report?sellerId=not-a-guid&dateFrom=2026-06-01&dateTo=2026-06-18'
 ```
 
 OpenAPI/Swagger documents:

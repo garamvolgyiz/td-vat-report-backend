@@ -7,6 +7,7 @@ using VatReport.Api.OpenApi;
 using VatReport.Api.Options;
 using VatReport.Api.Services;
 using VatReport.Api.Services.BulkInvoices;
+using VatReport.Api.Services.VatDeclarations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,6 +52,8 @@ builder.Services.AddScoped<IBulkInvoiceTemplateVatRateProvider, BulkInvoiceTempl
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IBulkInvoiceTemplateRandom, BulkInvoiceTemplateRandom>();
 builder.Services.AddScoped<IBulkInvoiceTemplateService, BulkInvoiceTemplateService>();
+builder.Services.AddScoped<IVatDeclarationReportService, VatDeclarationReportService>();
+builder.Services.AddScoped<IVatDeclarationPdfRenderer, VatDeclarationPdfRenderer>();
 
 var authenticationOptions = builder.Configuration.GetSection(AuthenticationOptions.SectionName).Get<AuthenticationOptions>() ?? new AuthenticationOptions();
 

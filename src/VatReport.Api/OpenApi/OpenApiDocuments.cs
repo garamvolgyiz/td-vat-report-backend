@@ -149,6 +149,149 @@ public static class OpenApiDocuments
         }
       }
     },
+    "/api/v1/sellers": {
+      "get": {
+        "summary": "List sellers for VAT declaration reports",
+        "operationId": "listSellers",
+        "responses": {
+          "200": {
+            "description": "Sellers sorted by name, tax number, and id.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SellerListResponse" }
+              }
+            }
+          },
+          "500": { "description": "Unexpected server failure." }
+        }
+      }
+    },
+    "/api/v1/vat-declarations/report": {
+      "get": {
+        "summary": "Generate VAT declaration JSON report",
+        "operationId": "generateVatDeclarationReport",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date", "example": "2026-06-01" }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date", "example": "2026-06-18" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VAT declaration summary.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VatDeclarationReportResult" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VatDeclarationReportErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Seller was not found.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VatDeclarationReportErrorResponse" }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server failure.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VatDeclarationReportErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vat-declarations/report/pdf": {
+      "get": {
+        "summary": "Generate VAT declaration PDF report",
+        "operationId": "generateVatDeclarationReportPdf",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date", "example": "2026-06-01" }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "date", "example": "2026-06-18" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VAT declaration PDF.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": { "type": "string" },
+                "description": "attachment; filename=\"vat-declaration-report.pdf\""
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VatDeclarationReportErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Seller was not found.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VatDeclarationReportErrorResponse" }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server failure.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VatDeclarationReportErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health/live": {
       "get": {
         "summary": "Liveness check",
@@ -219,6 +362,79 @@ public static class OpenApiDocuments
         }
       },
       "BulkInvoiceTemplateError": {
+        "type": "object",
+        "required": [ "errorCode", "message" ],
+        "properties": {
+          "field": { "type": "string", "nullable": true },
+          "errorCode": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      },
+      "SellerListResponse": {
+        "type": "object",
+        "required": [ "items" ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SellerListItemDto" }
+          }
+        }
+      },
+      "SellerListItemDto": {
+        "type": "object",
+        "required": [ "id", "name", "taxNumber" ],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "taxNumber": { "type": "string" }
+        }
+      },
+      "VatDeclarationReportResult": {
+        "type": "object",
+        "required": [ "header", "inbound", "outbound" ],
+        "properties": {
+          "header": { "$ref": "#/components/schemas/VatDeclarationReportHeader" },
+          "inbound": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/VatDeclarationReportRow" }
+          },
+          "outbound": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/VatDeclarationReportRow" }
+          }
+        }
+      },
+      "VatDeclarationReportHeader": {
+        "type": "object",
+        "required": [ "sellerId", "sellerName", "dateFrom", "dateTo" ],
+        "properties": {
+          "sellerId": { "type": "string", "format": "uuid" },
+          "sellerName": { "type": "string" },
+          "dateFrom": { "type": "string", "format": "date" },
+          "dateTo": { "type": "string", "format": "date" }
+        }
+      },
+      "VatDeclarationReportRow": {
+        "type": "object",
+        "required": [ "vatLevel", "totalNetAmount", "totalVatAmount", "totalGrossAmount" ],
+        "properties": {
+          "vatLevel": { "type": "number", "format": "decimal" },
+          "totalNetAmount": { "type": "number", "format": "decimal" },
+          "totalVatAmount": { "type": "number", "format": "decimal" },
+          "totalGrossAmount": { "type": "number", "format": "decimal" }
+        }
+      },
+      "VatDeclarationReportErrorResponse": {
+        "type": "object",
+        "required": [ "errors" ],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/VatDeclarationReportError" }
+          }
+        }
+      },
+      "VatDeclarationReportError": {
         "type": "object",
         "required": [ "errorCode", "message" ],
         "properties": {
