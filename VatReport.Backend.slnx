@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VatReport.Api/VatReport.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VatReport.Api.Tests.Contract/VatReport.Api.Tests.Contract.csproj" />
+    <Project Path="tests/VatReport.Api.Tests.Unit/VatReport.Api.Tests.Unit.csproj" />
+  </Folder>
+</Solution>
