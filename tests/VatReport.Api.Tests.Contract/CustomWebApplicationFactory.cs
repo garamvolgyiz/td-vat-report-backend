@@ -33,6 +33,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 services.AddSingleton<IDatabaseReadinessCheck>(_ => new StubDatabaseReadinessCheck(() => databaseHealthy));
                 services.RemoveAll<IBulkInvoiceImportService>();
                 services.AddSingleton<IBulkInvoiceImportService, StubBulkInvoiceImportService>();
+                services.RemoveAll<IBulkInvoiceTemplateService>();
+                services.AddSingleton<IBulkInvoiceTemplateService, StubBulkInvoiceTemplateService>();
             });
         }).CreateClient();
     }
@@ -55,6 +57,33 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 "completed",
                 new BulkInvoiceImportSummary(1, 1, 0, 0, 1),
                 []);
+        }
+    }
+
+    private sealed class StubBulkInvoiceTemplateService : IBulkInvoiceTemplateService
+    {
+        public Task<BulkInvoiceTemplateResult> GenerateAsync(BulkInvoiceTemplateQuery query, CancellationToken cancellationToken)
+        {
+            if (!int.TryParse(query.NumberOfInvoices, out var numberOfInvoices))
+            {
+                return Task.FromResult(BulkInvoiceTemplateResult.Failed([
+                    new BulkInvoiceTemplateError("numberOfInvoices", "invalid_format", "Number of invoices must be an integer.")
+                ]));
+            }
+
+            if (numberOfInvoices is < 1 or > 1000)
+            {
+                return Task.FromResult(BulkInvoiceTemplateResult.Failed([
+                    new BulkInvoiceTemplateError("numberOfInvoices", "invalid_range", "Number of invoices must be between 1 and 1000.")
+                ]));
+            }
+
+            const string xml = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <VatDeclarationImport version="1.0"><invoices><invoice><direction>outbound</direction><invoiceNumber>OUT-2026-0001</invoiceNumber><issueDate>2026-06-18</issueDate><performanceDate>2026-06-18</performanceDate><currency>HUF</currency><exchangeRate>1.000000</exchangeRate><totals><netTotal>100.00</netTotal><vatTotal>27.00</vatTotal><grossTotal>127.00</grossTotal></totals><seller><name>Generated Seller Kft.</name><taxNumber>12345678-2-42</taxNumber><address><addressRole>seller</addressRole><countryCode>HU</countryCode><postalCode>1111</postalCode><city>Budapest</city><line1>Example street 1.</line1></address></seller><buyer><name>Generated Buyer Zrt.</name><taxNumber>87654321-1-42</taxNumber><address><addressRole>buyer</addressRole><countryCode>HU</countryCode><postalCode>2222</postalCode><city>Budapest</city><line1>Example avenue 2.</line1></address></buyer><lines><line><lineNumber>1</lineNumber><name>Generated item</name><quantity>1.00</quantity><unitPriceNet>100.00</unitPriceNet><netTotal>100.00</netTotal><vatRate>27</vatRate><vatAmount>27.00</vatAmount><grossTotal>127.00</grossTotal></line></lines></invoice></invoices></VatDeclarationImport>
+                """;
+
+            return Task.FromResult(BulkInvoiceTemplateResult.Ok(xml));
         }
     }
 }

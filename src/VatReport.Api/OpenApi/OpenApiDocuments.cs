@@ -10,6 +10,51 @@ public static class OpenApiDocuments
     "version": "v1"
   },
   "paths": {
+    "/api/v1/bulk-invoices/template": {
+      "get": {
+        "summary": "Generate bulk invoice XML template",
+        "operationId": "generateBulkInvoiceTemplate",
+        "parameters": [
+          {
+            "name": "numberOfInvoices",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 1000 }
+          },
+          {
+            "name": "maxNumberOfLinesPerInvoice",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Generated XML document.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": { "type": "string" },
+                "description": "attachment; filename=\"bulk-invoices-template.xml\""
+              }
+            },
+            "content": {
+              "application/xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid generator parameters or missing active VAT rates.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BulkInvoiceTemplateErrorResponse" }
+              }
+            }
+          },
+          "500": { "description": "Unexpected server failure." }
+        }
+      }
+    },
     "/api/v1/bulk-invoices/import": {
       "post": {
         "summary": "Import bulk invoice XML",
@@ -128,6 +173,25 @@ public static class OpenApiDocuments
           "sellerTaxNumber": { "type": "string", "nullable": true },
           "sellerName": { "type": "string", "nullable": true },
           "invoiceNumber": { "type": "string", "nullable": true }
+        }
+      },
+      "BulkInvoiceTemplateErrorResponse": {
+        "type": "object",
+        "required": [ "errors" ],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BulkInvoiceTemplateError" }
+          }
+        }
+      },
+      "BulkInvoiceTemplateError": {
+        "type": "object",
+        "required": [ "errorCode", "message" ],
+        "properties": {
+          "field": { "type": "string", "nullable": true },
+          "errorCode": { "type": "string" },
+          "message": { "type": "string" }
         }
       }
     }

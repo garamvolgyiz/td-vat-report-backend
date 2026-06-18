@@ -6,8 +6,36 @@ namespace VatReport.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/bulk-invoices")]
-public sealed class BulkInvoicesController(IBulkInvoiceImportService importService) : ControllerBase
+public sealed class BulkInvoicesController(
+    IBulkInvoiceImportService importService,
+    IBulkInvoiceTemplateService templateService) : ControllerBase
 {
+    private const string TemplateFileName = "bulk-invoices-template.xml";
+
+    /// <summary>
+    /// Generates a dummy VAT declaration XML document for bulk invoice import testing.
+    /// </summary>
+    [HttpGet("template")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BulkInvoiceTemplateErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Template(
+        [FromQuery] string? numberOfInvoices,
+        [FromQuery] string? maxNumberOfLinesPerInvoice,
+        CancellationToken cancellationToken)
+    {
+        var result = await templateService.GenerateAsync(
+            new BulkInvoiceTemplateQuery(numberOfInvoices, maxNumberOfLinesPerInvoice),
+            cancellationToken);
+
+        if (!result.Success)
+        {
+            return BadRequest(new BulkInvoiceTemplateErrorResponse(result.Errors));
+        }
+
+        Response.Headers.ContentDisposition = $"attachment; filename=\"{TemplateFileName}\"";
+        return Content(result.Xml!, "application/xml; charset=utf-8", System.Text.Encoding.UTF8);
+    }
+
     /// <summary>
     /// Imports inbound and outbound invoices from a VAT declaration XML document.
     /// </summary>
