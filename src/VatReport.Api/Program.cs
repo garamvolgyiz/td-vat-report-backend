@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using VatReport.Api.Data;
+using VatReport.Api.OpenApi;
 using VatReport.Api.Options;
 using VatReport.Api.Services;
+using VatReport.Api.Services.BulkInvoices;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
 });
+builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddOptions<ApiOptions>()
     .Bind(builder.Configuration.GetSection(ApiOptions.SectionName))
@@ -22,6 +25,11 @@ builder.Services.AddOptions<AuthenticationOptions>()
     .Bind(builder.Configuration.GetSection(AuthenticationOptions.SectionName))
     .Validate(options => !options.Enabled || (!string.IsNullOrWhiteSpace(options.Authority) && !string.IsNullOrWhiteSpace(options.Audience)),
         "Authentication:Authority and Authentication:Audience are required when Authentication:Enabled is true.")
+    .ValidateOnStart();
+
+builder.Services.AddOptions<BulkInvoiceImportOptions>()
+    .Bind(builder.Configuration.GetSection(BulkInvoiceImportOptions.SectionName))
+    .Validate(options => options.MaxUploadBytes is > 0 and <= 100 * 1024 * 1024, "BulkInvoiceImport:MaxUploadBytes must be between 1 byte and 100 MiB.")
     .ValidateOnStart();
 
 var postgresConnectionString = builder.Configuration.GetConnectionString("Postgres")
@@ -36,6 +44,9 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Services.AddSingleton(NpgsqlDataSource.Create(postgresConnectionString));
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(postgresConnectionString));
 builder.Services.AddScoped<IDatabaseReadinessCheck, PostgresDatabaseReadinessCheck>();
+builder.Services.AddScoped<BulkInvoiceXmlParser>();
+builder.Services.AddScoped<BulkInvoiceValidator>();
+builder.Services.AddScoped<IBulkInvoiceImportService, BulkInvoiceImportService>();
 
 var authenticationOptions = builder.Configuration.GetSection(AuthenticationOptions.SectionName).Get<AuthenticationOptions>() ?? new AuthenticationOptions();
 
@@ -69,6 +80,13 @@ if (authenticationOptions.Enabled)
 }
 
 var app = builder.Build();
+
+app.MapGet("/openapi/v1.json", () => Results.Text(OpenApiDocuments.V1Json, "application/json"))
+    .AllowAnonymous();
+app.MapGet("/swagger/v1/swagger.json", () => Results.Text(OpenApiDocuments.V1Json, "application/json"))
+    .AllowAnonymous();
+app.MapGet("/swagger", () => Results.Text(OpenApiDocuments.SwaggerHtml, "text/html"))
+    .AllowAnonymous();
 
 app.UseAuthentication();
 app.UseAuthorization();

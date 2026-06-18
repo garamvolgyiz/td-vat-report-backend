@@ -27,10 +27,44 @@ Set `Authentication__Enabled=true` plus `Authentication__Authority` and
 
 ```bash
 ConnectionStrings__Postgres='Host=localhost;Port=5432;Database=vat_report;Username=vat_report;Password=change_me' \
-dotnet ef migrations add InitialCreate --context AppDbContext --project src/VatReport.Api/VatReport.Api.csproj --startup-project src/VatReport.Api/VatReport.Api.csproj
-```
-
-```bash
-ConnectionStrings__Postgres='Host=localhost;Port=5432;Database=vat_report;Username=vat_report;Password=change_me' \
 dotnet ef database update --context AppDbContext --project src/VatReport.Api/VatReport.Api.csproj --startup-project src/VatReport.Api/VatReport.Api.csproj
 ```
+
+The migration `20260618000100_CreateVatImportDomain` creates `seller`,
+`address`, `vat_rate`, `import_batch`, `invoice`, `invoice_line`, and
+`import_error`, including unique duplicate guards and seed VAT rates `0`, `5`,
+`18`, and `27`.
+
+## Bulk Invoice Import
+
+Endpoint:
+
+- `POST /api/v1/bulk-invoices/import`
+- Accepts `application/xml`, `text/xml`, or `multipart/form-data` with field
+  `file`
+- Optional headers: `Idempotency-Key`, `X-Correlation-Id`
+
+Import sample XML:
+
+```bash
+curl -i \
+  -H 'Content-Type: application/xml' \
+  -H 'Idempotency-Key: demo-import-001' \
+  --data-binary @docs/lld/api/bulk-invoice-template.xml \
+  http://localhost:5003/api/v1/bulk-invoices/import
+```
+
+Multipart upload:
+
+```bash
+curl -i \
+  -H 'Idempotency-Key: demo-import-002' \
+  -F 'file=@docs/lld/api/bulk-invoice-template.xml;type=application/xml' \
+  http://localhost:5003/api/v1/bulk-invoices/import
+```
+
+OpenAPI/Swagger documents:
+
+- `http://localhost:5003/openapi/v1.json`
+- `http://localhost:5003/swagger/v1/swagger.json`
+- `http://localhost:5003/swagger`
