@@ -35,6 +35,35 @@ The migration `20260618000100_CreateVatImportDomain` creates `seller`,
 `import_error`, including unique duplicate guards and seed VAT rates `0`, `5`,
 `18`, and `27`.
 
+`src/VatReport.Api/Migrations/Scripts/20260618000200_EnsureBulkInvoiceTemplateVatRates.sql`
+is an idempotent SQL script that keeps the active VAT rates required by the
+template generator available. The template endpoint does not create tables and
+does not persist generated XML.
+
+## Bulk Invoice Template
+
+Endpoint:
+
+- `GET /api/v1/bulk-invoices/template`
+- Query parameters: `numberOfInvoices` from `1` to `1000`,
+  `maxNumberOfLinesPerInvoice` from `1` to `100`
+- Returns `application/xml; charset=utf-8`
+- Sets `Content-Disposition: attachment; filename="bulk-invoices-template.xml"`
+
+Generate a test XML file:
+
+```bash
+curl -OJ \
+  'http://localhost:5003/api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5'
+```
+
+Validation error example:
+
+```bash
+curl -i \
+  'http://localhost:5003/api/v1/bulk-invoices/template?numberOfInvoices=0&maxNumberOfLinesPerInvoice=5'
+```
+
 ## Bulk Invoice Import
 
 Endpoint:

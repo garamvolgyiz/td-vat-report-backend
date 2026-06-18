@@ -1,0 +1,11 @@
+INSERT INTO vat_rate (id, rate_percent, code, is_active, effective_from, effective_to, created_at_utc)
+VALUES
+  ('11111111-1111-1111-1111-111111111100', 0.00, 'VAT_0', TRUE, NULL, NULL, TIMESTAMPTZ '2026-01-01T00:00:00Z'),
+  ('11111111-1111-1111-1111-111111111105', 5.00, 'VAT_5', TRUE, NULL, NULL, TIMESTAMPTZ '2026-01-01T00:00:00Z'),
+  ('11111111-1111-1111-1111-111111111118', 18.00, 'VAT_18', TRUE, NULL, NULL, TIMESTAMPTZ '2026-01-01T00:00:00Z'),
+  ('11111111-1111-1111-1111-111111111127', 27.00, 'VAT_27', TRUE, NULL, NULL, TIMESTAMPTZ '2026-01-01T00:00:00Z')
+ON CONFLICT (code) DO UPDATE
+SET rate_percent = EXCLUDED.rate_percent,
+    is_active = TRUE,
+    effective_from = EXCLUDED.effective_from,
+    effective_to = EXCLUDED.effective_to;

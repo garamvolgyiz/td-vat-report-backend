@@ -15,6 +15,46 @@ public sealed class BulkInvoiceImportApiTests : IClassFixture<CustomWebApplicati
     }
 
     [Fact]
+    public async Task Template_returns_application_xml_attachment()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=1&maxNumberOfLinesPerInvoice=1");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/xml; charset=utf-8", response.Content.Headers.ContentType?.ToString());
+        Assert.Equal("attachment; filename=\"bulk-invoices-template.xml\"", response.Content.Headers.ContentDisposition?.ToString());
+        Assert.Contains("<VatDeclarationImport version=\"1.0\">", body);
+    }
+
+    [Fact]
+    public async Task Template_returns_bad_request_for_invalid_query()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=0&maxNumberOfLinesPerInvoice=1");
+        var payload = await response.Content.ReadFromJsonAsync<BulkInvoiceTemplateErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Contains(payload!.Errors, error => error.Field == "numberOfInvoices" && error.ErrorCode == "invalid_range");
+    }
+
+    [Fact]
+    public async Task Template_returns_bad_request_for_invalid_format()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=abc&maxNumberOfLinesPerInvoice=1");
+        var payload = await response.Content.ReadFromJsonAsync<BulkInvoiceTemplateErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Contains(payload!.Errors, error => error.Field == "numberOfInvoices" && error.ErrorCode == "invalid_format");
+    }
+
+    [Fact]
     public async Task Import_accepts_application_xml()
     {
         var client = factory.CreateApiClient(true);
@@ -49,6 +89,7 @@ public sealed class BulkInvoiceImportApiTests : IClassFixture<CustomWebApplicati
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("/api/v1/bulk-invoices/template", body);
         Assert.Contains("/api/v1/bulk-invoices/import", body);
         Assert.Contains("multipart/form-data", body);
     }

@@ -47,6 +47,9 @@ builder.Services.AddScoped<IDatabaseReadinessCheck, PostgresDatabaseReadinessChe
 builder.Services.AddScoped<BulkInvoiceXmlParser>();
 builder.Services.AddScoped<BulkInvoiceValidator>();
 builder.Services.AddScoped<IBulkInvoiceImportService, BulkInvoiceImportService>();
+builder.Services.AddScoped<IBulkInvoiceTemplateVatRateProvider, BulkInvoiceTemplateVatRateProvider>();
+builder.Services.AddSingleton<IBulkInvoiceTemplateRandom, BulkInvoiceTemplateRandom>();
+builder.Services.AddScoped<IBulkInvoiceTemplateService, BulkInvoiceTemplateService>();
 
 var authenticationOptions = builder.Configuration.GetSection(AuthenticationOptions.SectionName).Get<AuthenticationOptions>() ?? new AuthenticationOptions();
 
