@@ -8,6 +8,7 @@
 - `docs/lld/api/health.lld.md` - health endpoint contract
 - `docs/lld/api/bulk-invoice-importer.lld.md` - bulk XML import API contract
 - `docs/lld/api/bulk-invoice-template.lld.md` - dummy XML generator API contract
+- `docs/lld/api/vat-declaration-report.lld.md` - VAT declaration summary and PDF API contract
 - `docs/lld/api/bulk-invoice-template.xml` - uploadable XML template sample
 - `docs/lld/models/vat-import-domain.lld.md` - VAT import persistence model
 
