@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VatDeclarationImport version="1.0">
+  <invoices>
+    <invoice>
+      <direction>outbound</direction>
+      <invoiceNumber>OUT-2026-0001</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <seller>
+        <name>Generated Seller Kft.</name>
+        <taxNumber>12345678-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer Zrt.</name>
+        <taxNumber>87654321-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item A</name>
+          <quantity>2.00</quantity>
+          <unitPriceNet>1000.00</unitPriceNet>
+          <netTotal>2000.00</netTotal>
+          <vatRate>27</vatRate>
+          <vatAmount>540.00</vatAmount>
+          <grossTotal>2540.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item B</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>5000.00</unitPriceNet>
+          <netTotal>5000.00</netTotal>
+          <vatRate>5</vatRate>
+          <vatAmount>250.00</vatAmount>
+          <grossTotal>5250.00</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>inbound</direction>
+      <invoiceNumber>INV-2026-0002</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <seller>
+        <name>Supplier Bt.</name>
+        <taxNumber>11223344-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>3333</postalCode>
+          <city>Gyor</city>
+          <line1>Warehouse road 3.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Buyer Zrt.</name>
+        <taxNumber>87654321-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>4444</postalCode>
+          <city>Szeged</city>
+          <line1>Main square 4.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Consulting service</name>
+          <quantity>3.00</quantity>
+          <unitPriceNet>20000.00</unitPriceNet>
+          <netTotal>60000.00</netTotal>
+          <vatRate>18</vatRate>
+          <vatAmount>10800.00</vatAmount>
+          <grossTotal>70800.00</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+  </invoices>
+</VatDeclarationImport>

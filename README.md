@@ -6,6 +6,10 @@
 - `tests/VatReport.Api.Tests.Unit` - unit tests
 - `tests/VatReport.Api.Tests.Contract` - HTTP contract tests
 - `docs/lld/api/health.lld.md` - health endpoint contract
+- `docs/lld/api/bulk-invoice-importer.lld.md` - bulk XML import API contract
+- `docs/lld/api/bulk-invoice-template.lld.md` - dummy XML generator API contract
+- `docs/lld/api/bulk-invoice-template.xml` - uploadable XML template sample
+- `docs/lld/models/vat-import-domain.lld.md` - VAT import persistence model
 
 ## Run
 
