@@ -1,0 +1,11 @@
+@VatReport.Api_HostAddress = http://localhost:5003
+
+GET {{VatReport.Api_HostAddress}}/health/live
+Accept: application/json
+
+###
+
+GET {{VatReport.Api_HostAddress}}/health/ready
+Accept: application/json
+
+###
