@@ -8,6 +8,11 @@
       <performanceDate>2026-06-18</performanceDate>
       <currency>HUF</currency>
       <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>7000.00</netTotal>
+        <vatTotal>790.00</vatTotal>
+        <grossTotal>7790.00</grossTotal>
+      </totals>
       <seller>
         <name>Generated Seller Kft.</name>
         <taxNumber>12345678-2-42</taxNumber>
@@ -60,6 +65,11 @@
       <performanceDate>2026-06-18</performanceDate>
       <currency>HUF</currency>
       <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>60000.00</netTotal>
+        <vatTotal>10800.00</vatTotal>
+        <grossTotal>70800.00</grossTotal>
+      </totals>
       <seller>
         <name>Supplier Bt.</name>
         <taxNumber>11223344-2-42</taxNumber>
