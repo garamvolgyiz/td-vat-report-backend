@@ -44,6 +44,10 @@ does not persist generated XML.
 records the template creator API change as a no-schema migration step because
 `invoiceNumberPrefix` is request-only data.
 
+`src/VatReport.Api/Migrations/Scripts/20260618000400_BulkInvoiceTemplateIssueDateControlsNoSchemaChanges.sql`
+records the issue date generator controls as another no-schema step because
+template request parameters are not persisted.
+
 ## Bulk Invoice Template
 
 Endpoint:
@@ -52,7 +56,9 @@ Endpoint:
 - Query parameters: `numberOfInvoices` from `1` to `1000`,
   `maxNumberOfLinesPerInvoice` from `1` to `100`,
   optional `invoiceNumberPrefix` up to `20` characters using letters, digits,
-  `.`, `_`, `/`, and `-`
+  `.`, `_`, `/`, and `-`,
+  optional exact `issueDate=yyyy-MM-dd`, or optional inclusive date range
+  `issueDateFrom=yyyy-MM-dd&issueDateTo=yyyy-MM-dd`
 - Returns `application/xml; charset=utf-8`
 - Sets `Content-Disposition: attachment; filename="bulk-invoices-template.xml"`
 
@@ -61,6 +67,20 @@ Generate a test XML file:
 ```bash
 curl -OJ \
   'http://localhost:5003/api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5&invoiceNumberPrefix=TEST-'
+```
+
+Generate with fixed issue date:
+
+```bash
+curl -OJ \
+  'http://localhost:5003/api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5&invoiceNumberPrefix=TEST-&issueDate=2026-06-18'
+```
+
+Generate with randomized issue dates inside an inclusive range:
+
+```bash
+curl -OJ \
+  'http://localhost:5003/api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5&issueDateFrom=2026-06-01&issueDateTo=2026-06-18'
 ```
 
 Validation error example:

@@ -3,7 +3,10 @@ namespace VatReport.Api.Models.BulkInvoices;
 public sealed record BulkInvoiceTemplateQuery(
     string? NumberOfInvoices,
     string? MaxNumberOfLinesPerInvoice,
-    string? InvoiceNumberPrefix);
+    string? InvoiceNumberPrefix,
+    string? IssueDate = null,
+    string? IssueDateFrom = null,
+    string? IssueDateTo = null);
 
 public sealed record BulkInvoiceTemplateResult(
     bool Success,

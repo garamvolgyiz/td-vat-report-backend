@@ -22,10 +22,13 @@ public sealed class BulkInvoicesController(
         [FromQuery] string? numberOfInvoices,
         [FromQuery] string? maxNumberOfLinesPerInvoice,
         [FromQuery] string? invoiceNumberPrefix,
+        [FromQuery] string? issueDate,
+        [FromQuery] string? issueDateFrom,
+        [FromQuery] string? issueDateTo,
         CancellationToken cancellationToken)
     {
         var result = await templateService.GenerateAsync(
-            new BulkInvoiceTemplateQuery(numberOfInvoices, maxNumberOfLinesPerInvoice, invoiceNumberPrefix),
+            new BulkInvoiceTemplateQuery(numberOfInvoices, maxNumberOfLinesPerInvoice, invoiceNumberPrefix, issueDate, issueDateFrom, issueDateTo),
             cancellationToken);
 
         if (!result.Success)

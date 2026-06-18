@@ -140,6 +140,89 @@ public sealed class BulkInvoiceTemplateServiceTests
         Assert.Contains(result.Errors, error => error.Field == "invoiceNumberPrefix" && error.ErrorCode == "invalid_range");
     }
 
+    [Fact]
+    public async Task GivenIssueDate_WhenTemplateGenerated_ThenEveryInvoiceUsesRequestedIssueDate()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("2", "1", null, "2026-06-01"), CancellationToken.None);
+
+        var (document, errors) = new BulkInvoiceXmlParser().Parse(Encoding.UTF8.GetBytes(result.Xml!));
+        Assert.True(result.Success);
+        Assert.Empty(errors);
+        Assert.All(document!.Invoices, invoice => Assert.Equal("2026-06-01", invoice.IssueDate));
+    }
+
+    [Fact]
+    public async Task GivenIssueDateRange_WhenTemplateGenerated_ThenEachInvoiceIssueDateIsInsideRange()
+    {
+        var service = CreateService([27m], new MaxRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("2", "1", null, null, "2026-06-01", "2026-06-18"), CancellationToken.None);
+
+        var (document, errors) = new BulkInvoiceXmlParser().Parse(Encoding.UTF8.GetBytes(result.Xml!));
+        Assert.True(result.Success);
+        Assert.Empty(errors);
+        Assert.All(document!.Invoices, invoice => Assert.Equal("2026-06-18", invoice.IssueDate));
+    }
+
+    [Fact]
+    public async Task GivenNoIssueDateParameter_WhenTemplateGenerated_ThenIssueDateUsesCurrentUtcDate()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null), CancellationToken.None);
+
+        var (document, errors) = new BulkInvoiceXmlParser().Parse(Encoding.UTF8.GetBytes(result.Xml!));
+        Assert.True(result.Success);
+        Assert.Empty(errors);
+        Assert.Equal("2026-06-18", document!.Invoices[0].IssueDate);
+    }
+
+    [Fact]
+    public async Task GivenInvalidIssueDate_WhenQueryValidated_ThenInvalidDateErrorReturned()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null, "2026/06/18"), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Field == "issueDate" && error.ErrorCode == "invalid_date");
+    }
+
+    [Fact]
+    public async Task GivenPartialIssueDateRange_WhenQueryValidated_ThenMissingRequiredFieldErrorReturned()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null, null, "2026-06-01"), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Field == "issueDateTo" && error.ErrorCode == "missing_required_field");
+    }
+
+    [Fact]
+    public async Task GivenIssueDateAndRange_WhenQueryValidated_ThenInvalidCombinationErrorReturned()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null, "2026-06-18", "2026-06-01", "2026-06-18"), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Field == "issueDate" && error.ErrorCode == "invalid_combination");
+    }
+
+    [Fact]
+    public async Task GivenIssueDateFromAfterIssueDateTo_WhenQueryValidated_ThenInvalidRangeErrorReturned()
+    {
+        var service = CreateService([27m], new MinRandom());
+
+        var result = await service.GenerateAsync(new BulkInvoiceTemplateQuery("1", "1", null, null, "2026-06-18", "2026-06-01"), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, error => error.Field == "issueDateFrom" && error.ErrorCode == "invalid_range");
+    }
+
     private static BulkInvoiceTemplateService CreateService(decimal[] vatRates, IBulkInvoiceTemplateRandom random)
     {
         return new BulkInvoiceTemplateService(

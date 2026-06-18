@@ -40,15 +40,19 @@ public sealed class BulkInvoiceTemplateService(
         var invoiceCount = parsedQuery!.NumberOfInvoices;
         var maxLineCount = parsedQuery.MaxNumberOfLinesPerInvoice;
         var invoiceNumberPrefix = parsedQuery.InvoiceNumberPrefix;
+        var issueDateSelection = parsedQuery.IssueDateSelection;
         logger.LogInformation(
-            "Bulk invoice template generation started. InvoiceCount={InvoiceCount} MaxLineCount={MaxLineCount} InvoiceNumberPrefixLength={InvoiceNumberPrefixLength}",
+            "Bulk invoice template generation started. InvoiceCount={InvoiceCount} MaxLineCount={MaxLineCount} InvoiceNumberPrefixLength={InvoiceNumberPrefixLength} IssueDateMode={IssueDateMode} IssueDateFrom={IssueDateFrom} IssueDateTo={IssueDateTo}",
             invoiceCount,
             maxLineCount,
-            invoiceNumberPrefix.Length);
+            invoiceNumberPrefix.Length,
+            issueDateSelection.Mode,
+            issueDateSelection.From,
+            issueDateSelection.To);
 
         try
         {
-            var xml = WriteXml(invoiceCount, maxLineCount, invoiceNumberPrefix, activeVatRates);
+            var xml = WriteXml(invoiceCount, maxLineCount, invoiceNumberPrefix, issueDateSelection, activeVatRates);
             var xmlBytes = Encoding.UTF8.GetBytes(xml);
             var (document, parseErrors) = parser.Parse(xmlBytes);
             if (document is null)
@@ -81,14 +85,19 @@ public sealed class BulkInvoiceTemplateService(
         }
     }
 
-    private string WriteXml(int invoiceCount, int maxLineCount, string invoiceNumberPrefix, IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates)
+    private string WriteXml(
+        int invoiceCount,
+        int maxLineCount,
+        string invoiceNumberPrefix,
+        BulkInvoiceTemplateIssueDateSelection issueDateSelection,
+        IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates)
     {
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var invoices = new XElement("invoices");
 
         for (var invoiceIndex = 1; invoiceIndex <= invoiceCount; invoiceIndex++)
         {
-            invoices.Add(CreateInvoice(invoiceIndex, maxLineCount, invoiceNumberPrefix, vatRates, today));
+            invoices.Add(CreateInvoice(invoiceIndex, maxLineCount, invoiceNumberPrefix, issueDateSelection, vatRates, today));
         }
 
         var document = new XDocument(
@@ -110,7 +119,13 @@ public sealed class BulkInvoiceTemplateService(
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    private XElement CreateInvoice(int invoiceIndex, int maxLineCount, string invoiceNumberPrefix, IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates, DateOnly today)
+    private XElement CreateInvoice(
+        int invoiceIndex,
+        int maxLineCount,
+        string invoiceNumberPrefix,
+        BulkInvoiceTemplateIssueDateSelection issueDateSelection,
+        IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates,
+        DateOnly today)
     {
         var lineCount = random.Next(1, maxLineCount + 1);
         var lines = new XElement("lines");
@@ -143,11 +158,12 @@ public sealed class BulkInvoiceTemplateService(
         }
 
         var direction = random.Next(0, 2) == 0 ? "outbound" : "inbound";
+        var issueDate = ResolveIssueDate(issueDateSelection, today);
         var generatedBaseNumber = $"{(direction == "outbound" ? "OUT" : "IN")}-{today.Year}-{invoiceIndex:0000}";
         return new XElement("invoice",
             new XElement("direction", direction),
             new XElement("invoiceNumber", $"{invoiceNumberPrefix}{generatedBaseNumber}"),
-            new XElement("issueDate", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            new XElement("issueDate", FormatDate(issueDate)),
             new XElement("performanceDate", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             new XElement("currency", "HUF"),
             new XElement("exchangeRate", "1.000000"),
@@ -184,10 +200,75 @@ public sealed class BulkInvoiceTemplateService(
         var numberOfInvoices = ParseRequiredRange(query.NumberOfInvoices, "numberOfInvoices", "Number of invoices", 1, MaxInvoices, errors);
         var maxNumberOfLinesPerInvoice = ParseRequiredRange(query.MaxNumberOfLinesPerInvoice, "maxNumberOfLinesPerInvoice", "Maximum number of lines per invoice", 1, MaxLinesPerInvoice, errors);
         var invoiceNumberPrefix = ValidateInvoiceNumberPrefix(query.InvoiceNumberPrefix, errors);
+        var issueDateSelection = ValidateIssueDateSelection(query, errors);
         ValidateInvoiceNumberLength(invoiceNumberPrefix, errors);
         return errors.Count == 0
-            ? (new ParsedBulkInvoiceTemplateQuery(numberOfInvoices!.Value, maxNumberOfLinesPerInvoice!.Value, invoiceNumberPrefix), errors)
+            ? (new ParsedBulkInvoiceTemplateQuery(numberOfInvoices!.Value, maxNumberOfLinesPerInvoice!.Value, invoiceNumberPrefix, issueDateSelection), errors)
             : (null, errors);
+    }
+
+    private static BulkInvoiceTemplateIssueDateSelection ValidateIssueDateSelection(BulkInvoiceTemplateQuery query, List<BulkInvoiceTemplateError> errors)
+    {
+        var hasIssueDate = !string.IsNullOrWhiteSpace(query.IssueDate);
+        var hasIssueDateFrom = !string.IsNullOrWhiteSpace(query.IssueDateFrom);
+        var hasIssueDateTo = !string.IsNullOrWhiteSpace(query.IssueDateTo);
+
+        var issueDate = ParseOptionalDate(query.IssueDate, "issueDate", errors);
+        var issueDateFrom = ParseOptionalDate(query.IssueDateFrom, "issueDateFrom", errors);
+        var issueDateTo = ParseOptionalDate(query.IssueDateTo, "issueDateTo", errors);
+
+        if (hasIssueDate && (hasIssueDateFrom || hasIssueDateTo))
+        {
+            errors.Add(new BulkInvoiceTemplateError("issueDate", "invalid_combination", "Issue date cannot be combined with issue date range parameters."));
+        }
+
+        if (hasIssueDateFrom != hasIssueDateTo)
+        {
+            errors.Add(new BulkInvoiceTemplateError(hasIssueDateFrom ? "issueDateTo" : "issueDateFrom", "missing_required_field", "Issue date from and issue date to must be provided together."));
+        }
+
+        if (issueDateFrom.HasValue && issueDateTo.HasValue && issueDateFrom.Value > issueDateTo.Value)
+        {
+            errors.Add(new BulkInvoiceTemplateError("issueDateFrom", "invalid_range", "Issue date from must be less than or equal to issue date to."));
+        }
+
+        if (issueDate.HasValue)
+        {
+            return BulkInvoiceTemplateIssueDateSelection.Exact(issueDate.Value);
+        }
+
+        if (issueDateFrom.HasValue && issueDateTo.HasValue)
+        {
+            return BulkInvoiceTemplateIssueDateSelection.Range(issueDateFrom.Value, issueDateTo.Value);
+        }
+
+        return BulkInvoiceTemplateIssueDateSelection.CurrentDate();
+    }
+
+    private static DateOnly? ParseOptionalDate(string? value, string field, List<BulkInvoiceTemplateError> errors)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        if (DateOnly.TryParseExact(value.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        {
+            return parsed;
+        }
+
+        errors.Add(new BulkInvoiceTemplateError(field, "invalid_date", $"{field} must be a valid ISO date in yyyy-MM-dd format."));
+        return null;
+    }
+
+    private DateOnly ResolveIssueDate(BulkInvoiceTemplateIssueDateSelection selection, DateOnly currentUtcDate)
+    {
+        return selection.Mode switch
+        {
+            BulkInvoiceTemplateIssueDateMode.Exact => selection.From!.Value,
+            BulkInvoiceTemplateIssueDateMode.Range => DateOnly.FromDayNumber(random.Next(selection.From!.Value.DayNumber, selection.To!.Value.DayNumber + 1)),
+            _ => currentUtcDate
+        };
     }
 
     private static string ValidateInvoiceNumberPrefix(string? value, List<BulkInvoiceTemplateError> errors)
@@ -252,6 +333,8 @@ public sealed class BulkInvoiceTemplateService(
     private static string FormatMoney(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 
     private static string FormatRate(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string FormatDate(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
 
 public interface IBulkInvoiceTemplateVatRateProvider
@@ -287,4 +370,24 @@ public sealed class BulkInvoiceTemplateRandom : IBulkInvoiceTemplateRandom
     public int Next(int minValue, int maxValue) => Random.Shared.Next(minValue, maxValue);
 }
 
-internal sealed record ParsedBulkInvoiceTemplateQuery(int NumberOfInvoices, int MaxNumberOfLinesPerInvoice, string InvoiceNumberPrefix);
+internal enum BulkInvoiceTemplateIssueDateMode
+{
+    CurrentDate,
+    Exact,
+    Range
+}
+
+internal sealed record BulkInvoiceTemplateIssueDateSelection(BulkInvoiceTemplateIssueDateMode Mode, DateOnly? From, DateOnly? To)
+{
+    public static BulkInvoiceTemplateIssueDateSelection CurrentDate() => new(BulkInvoiceTemplateIssueDateMode.CurrentDate, null, null);
+
+    public static BulkInvoiceTemplateIssueDateSelection Exact(DateOnly issueDate) => new(BulkInvoiceTemplateIssueDateMode.Exact, issueDate, issueDate);
+
+    public static BulkInvoiceTemplateIssueDateSelection Range(DateOnly issueDateFrom, DateOnly issueDateTo) => new(BulkInvoiceTemplateIssueDateMode.Range, issueDateFrom, issueDateTo);
+}
+
+internal sealed record ParsedBulkInvoiceTemplateQuery(
+    int NumberOfInvoices,
+    int MaxNumberOfLinesPerInvoice,
+    string InvoiceNumberPrefix,
+    BulkInvoiceTemplateIssueDateSelection IssueDateSelection);
