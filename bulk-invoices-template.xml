@@ -1,0 +1,635 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<VatDeclarationImport version="1.0">
+  <invoices>
+    <invoice>
+      <direction>outbound</direction>
+      <invoiceNumber>OUT-2026-000001</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>44980.00</netTotal>
+        <vatTotal>12144.60</vatTotal>
+        <grossTotal>57124.60</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 1 Kft.</name>
+        <taxNumber>10000001-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 1 Kft.</name>
+        <taxNumber>20000001-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 1-1</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>44980.00</unitPriceNet>
+          <netTotal>44980.00</netTotal>
+          <vatRate>27</vatRate>
+          <vatAmount>12144.60</vatAmount>
+          <grossTotal>57124.60</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>inbound</direction>
+      <invoiceNumber>IN-2026-000002</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>131664.00</netTotal>
+        <vatTotal>7668.94</vatTotal>
+        <grossTotal>139332.94</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 2 Kft.</name>
+        <taxNumber>10000002-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 2 Kft.</name>
+        <taxNumber>20000002-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 2-1</name>
+          <quantity>3.00</quantity>
+          <unitPriceNet>5574.00</unitPriceNet>
+          <netTotal>16722.00</netTotal>
+          <vatRate>27</vatRate>
+          <vatAmount>4514.94</vatAmount>
+          <grossTotal>21236.94</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item 2-2</name>
+          <quantity>2.00</quantity>
+          <unitPriceNet>31540.00</unitPriceNet>
+          <netTotal>63080.00</netTotal>
+          <vatRate>5</vatRate>
+          <vatAmount>3154.00</vatAmount>
+          <grossTotal>66234.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>3</lineNumber>
+          <name>Generated item 2-3</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>1985.00</unitPriceNet>
+          <netTotal>1985.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>1985.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>4</lineNumber>
+          <name>Generated item 2-4</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>49877.00</unitPriceNet>
+          <netTotal>49877.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>49877.00</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>outbound</direction>
+      <invoiceNumber>OUT-2026-000003</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>17803.00</netTotal>
+        <vatTotal>2239.03</vatTotal>
+        <grossTotal>20042.03</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 3 Kft.</name>
+        <taxNumber>10000003-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 3 Kft.</name>
+        <taxNumber>20000003-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 3-1</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>7427.00</unitPriceNet>
+          <netTotal>7427.00</netTotal>
+          <vatRate>5</vatRate>
+          <vatAmount>371.35</vatAmount>
+          <grossTotal>7798.35</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item 3-2</name>
+          <quantity>2.00</quantity>
+          <unitPriceNet>5188.00</unitPriceNet>
+          <netTotal>10376.00</netTotal>
+          <vatRate>18</vatRate>
+          <vatAmount>1867.68</vatAmount>
+          <grossTotal>12243.68</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>outbound</direction>
+      <invoiceNumber>OUT-2026-000004</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>122220.00</netTotal>
+        <vatTotal>0.00</vatTotal>
+        <grossTotal>122220.00</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 4 Kft.</name>
+        <taxNumber>10000004-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 4 Kft.</name>
+        <taxNumber>20000004-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 4-1</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>10318.00</unitPriceNet>
+          <netTotal>10318.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>10318.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item 4-2</name>
+          <quantity>4.00</quantity>
+          <unitPriceNet>12340.00</unitPriceNet>
+          <netTotal>49360.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>49360.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>3</lineNumber>
+          <name>Generated item 4-3</name>
+          <quantity>2.00</quantity>
+          <unitPriceNet>21838.00</unitPriceNet>
+          <netTotal>43676.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>43676.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>4</lineNumber>
+          <name>Generated item 4-4</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>18866.00</unitPriceNet>
+          <netTotal>18866.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>18866.00</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>outbound</direction>
+      <invoiceNumber>OUT-2026-000005</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>290429.00</netTotal>
+        <vatTotal>7034.04</vatTotal>
+        <grossTotal>297463.04</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 5 Kft.</name>
+        <taxNumber>10000005-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 5 Kft.</name>
+        <taxNumber>20000005-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 5-1</name>
+          <quantity>5.00</quantity>
+          <unitPriceNet>28803.00</unitPriceNet>
+          <netTotal>144015.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>144015.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item 5-2</name>
+          <quantity>2.00</quantity>
+          <unitPriceNet>19539.00</unitPriceNet>
+          <netTotal>39078.00</netTotal>
+          <vatRate>18</vatRate>
+          <vatAmount>7034.04</vatAmount>
+          <grossTotal>46112.04</grossTotal>
+        </line>
+        <line>
+          <lineNumber>3</lineNumber>
+          <name>Generated item 5-3</name>
+          <quantity>4.00</quantity>
+          <unitPriceNet>26834.00</unitPriceNet>
+          <netTotal>107336.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>107336.00</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>outbound</direction>
+      <invoiceNumber>OUT-2026-000006</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>458821.00</netTotal>
+        <vatTotal>54448.17</vatTotal>
+        <grossTotal>513269.17</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 6 Kft.</name>
+        <taxNumber>10000006-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 6 Kft.</name>
+        <taxNumber>20000006-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 6-1</name>
+          <quantity>2.00</quantity>
+          <unitPriceNet>13308.00</unitPriceNet>
+          <netTotal>26616.00</netTotal>
+          <vatRate>27</vatRate>
+          <vatAmount>7186.32</vatAmount>
+          <grossTotal>33802.32</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item 6-2</name>
+          <quantity>3.00</quantity>
+          <unitPriceNet>42964.00</unitPriceNet>
+          <netTotal>128892.00</netTotal>
+          <vatRate>5</vatRate>
+          <vatAmount>6444.60</vatAmount>
+          <grossTotal>135336.60</grossTotal>
+        </line>
+        <line>
+          <lineNumber>3</lineNumber>
+          <name>Generated item 6-3</name>
+          <quantity>3.00</quantity>
+          <unitPriceNet>32777.00</unitPriceNet>
+          <netTotal>98331.00</netTotal>
+          <vatRate>27</vatRate>
+          <vatAmount>26549.37</vatAmount>
+          <grossTotal>124880.37</grossTotal>
+        </line>
+        <line>
+          <lineNumber>4</lineNumber>
+          <name>Generated item 6-4</name>
+          <quantity>4.00</quantity>
+          <unitPriceNet>31429.00</unitPriceNet>
+          <netTotal>125716.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>125716.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>5</lineNumber>
+          <name>Generated item 6-5</name>
+          <quantity>2.00</quantity>
+          <unitPriceNet>39633.00</unitPriceNet>
+          <netTotal>79266.00</netTotal>
+          <vatRate>18</vatRate>
+          <vatAmount>14267.88</vatAmount>
+          <grossTotal>93533.88</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>inbound</direction>
+      <invoiceNumber>IN-2026-000007</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>431416.00</netTotal>
+        <vatTotal>76379.84</vatTotal>
+        <grossTotal>507795.84</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 7 Kft.</name>
+        <taxNumber>10000007-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 7 Kft.</name>
+        <taxNumber>20000007-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 7-1</name>
+          <quantity>3.00</quantity>
+          <unitPriceNet>25174.00</unitPriceNet>
+          <netTotal>75522.00</netTotal>
+          <vatRate>27</vatRate>
+          <vatAmount>20390.94</vatAmount>
+          <grossTotal>95912.94</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item 7-2</name>
+          <quantity>5.00</quantity>
+          <unitPriceNet>34722.00</unitPriceNet>
+          <netTotal>173610.00</netTotal>
+          <vatRate>27</vatRate>
+          <vatAmount>46874.70</vatAmount>
+          <grossTotal>220484.70</grossTotal>
+        </line>
+        <line>
+          <lineNumber>3</lineNumber>
+          <name>Generated item 7-3</name>
+          <quantity>4.00</quantity>
+          <unitPriceNet>45571.00</unitPriceNet>
+          <netTotal>182284.00</netTotal>
+          <vatRate>5</vatRate>
+          <vatAmount>9114.20</vatAmount>
+          <grossTotal>191398.20</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>inbound</direction>
+      <invoiceNumber>IN-2026-000008</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>39711.00</netTotal>
+        <vatTotal>0.00</vatTotal>
+        <grossTotal>39711.00</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 8 Kft.</name>
+        <taxNumber>10000008-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 8 Kft.</name>
+        <taxNumber>20000008-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 8-1</name>
+          <quantity>3.00</quantity>
+          <unitPriceNet>13237.00</unitPriceNet>
+          <netTotal>39711.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>39711.00</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>outbound</direction>
+      <invoiceNumber>OUT-2026-000009</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>24107.00</netTotal>
+        <vatTotal>0.00</vatTotal>
+        <grossTotal>24107.00</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 9 Kft.</name>
+        <taxNumber>10000009-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 9 Kft.</name>
+        <taxNumber>20000009-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 9-1</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>24107.00</unitPriceNet>
+          <netTotal>24107.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>24107.00</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+    <invoice>
+      <direction>inbound</direction>
+      <invoiceNumber>IN-2026-000010</invoiceNumber>
+      <issueDate>2026-06-18</issueDate>
+      <performanceDate>2026-06-18</performanceDate>
+      <currency>HUF</currency>
+      <exchangeRate>1.000000</exchangeRate>
+      <totals>
+        <netTotal>88670.00</netTotal>
+        <vatTotal>7480.80</vatTotal>
+        <grossTotal>96150.80</grossTotal>
+      </totals>
+      <seller>
+        <name>Generated Seller 10 Kft.</name>
+        <taxNumber>10000010-2-42</taxNumber>
+        <address>
+          <addressRole>seller</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>1111</postalCode>
+          <city>Budapest</city>
+          <line1>Example street 1.</line1>
+        </address>
+      </seller>
+      <buyer>
+        <name>Generated Buyer 10 Kft.</name>
+        <taxNumber>20000010-1-42</taxNumber>
+        <address>
+          <addressRole>buyer</addressRole>
+          <countryCode>HU</countryCode>
+          <postalCode>2222</postalCode>
+          <city>Budapest</city>
+          <line1>Example avenue 2.</line1>
+        </address>
+      </buyer>
+      <lines>
+        <line>
+          <lineNumber>1</lineNumber>
+          <name>Generated item 10-1</name>
+          <quantity>1.00</quantity>
+          <unitPriceNet>47110.00</unitPriceNet>
+          <netTotal>47110.00</netTotal>
+          <vatRate>0</vatRate>
+          <vatAmount>0.00</vatAmount>
+          <grossTotal>47110.00</grossTotal>
+        </line>
+        <line>
+          <lineNumber>2</lineNumber>
+          <name>Generated item 10-2</name>
+          <quantity>5.00</quantity>
+          <unitPriceNet>8312.00</unitPriceNet>
+          <netTotal>41560.00</netTotal>
+          <vatRate>18</vatRate>
+          <vatAmount>7480.80</vatAmount>
+          <grossTotal>49040.80</grossTotal>
+        </line>
+      </lines>
+    </invoice>
+  </invoices>
+</VatDeclarationImport>
