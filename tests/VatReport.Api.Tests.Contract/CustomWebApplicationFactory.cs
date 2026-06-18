@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using VatReport.Api.Models.BulkInvoices;
+using VatReport.Api.Services.BulkInvoices;
 using VatReport.Api.Services;
 
 namespace VatReport.Api.Tests.Contract;
@@ -29,6 +31,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             {
                 services.RemoveAll<IDatabaseReadinessCheck>();
                 services.AddSingleton<IDatabaseReadinessCheck>(_ => new StubDatabaseReadinessCheck(() => databaseHealthy));
+                services.RemoveAll<IBulkInvoiceImportService>();
+                services.AddSingleton<IBulkInvoiceImportService, StubBulkInvoiceImportService>();
             });
         }).CreateClient();
     }
@@ -36,5 +40,21 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private sealed class StubDatabaseReadinessCheck(Func<bool> isHealthy) : IDatabaseReadinessCheck
     {
         public Task<bool> IsHealthyAsync(CancellationToken cancellationToken) => Task.FromResult(isHealthy());
+    }
+
+    private sealed class StubBulkInvoiceImportService : IBulkInvoiceImportService
+    {
+        public async Task<BulkInvoiceImportResponse> ImportAsync(Stream xmlStream, string fileName, string? idempotencyKey, CancellationToken cancellationToken)
+        {
+            using var reader = new StreamReader(xmlStream);
+            _ = await reader.ReadToEndAsync(cancellationToken);
+
+            return new BulkInvoiceImportResponse(
+                Guid.Parse("8b9f5d2c-7d1d-4a72-9f8f-2b7fdb6a1f27"),
+                fileName,
+                "completed",
+                new BulkInvoiceImportSummary(1, 1, 0, 0, 1),
+                []);
+        }
     }
 }

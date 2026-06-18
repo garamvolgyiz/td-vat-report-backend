@@ -1,0 +1,159 @@
+namespace VatReport.Api.OpenApi;
+
+public static class OpenApiDocuments
+{
+    public const string V1Json = """
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VAT Report API",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/bulk-invoices/import": {
+      "post": {
+        "summary": "Import bulk invoice XML",
+        "operationId": "importBulkInvoices",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 200 }
+          },
+          {
+            "name": "X-Correlation-Id",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": { "type": "string", "format": "binary" }
+            },
+            "text/xml": {
+              "schema": { "type": "string", "format": "binary" }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [ "file" ],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Import completed, possibly with invoice-level errors.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BulkInvoiceImportResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Fatal XML validation failure.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BulkInvoiceImportResponse" }
+              }
+            }
+          },
+          "413": { "description": "Payload exceeds configured upload limit." },
+          "415": { "description": "Unsupported media type." },
+          "500": { "description": "Unexpected server failure." }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "summary": "Liveness check",
+        "responses": { "200": { "description": "API process is live." } }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Readiness check",
+        "responses": {
+          "200": { "description": "API dependencies are ready." },
+          "503": { "description": "A dependency is unavailable." }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BulkInvoiceImportResponse": {
+        "type": "object",
+        "required": [ "importBatchId", "fileName", "status", "summary", "errors" ],
+        "properties": {
+          "importBatchId": { "type": "string", "format": "uuid" },
+          "fileName": { "type": "string" },
+          "status": { "type": "string", "enum": [ "completed", "completed_with_errors", "failed" ] },
+          "summary": { "$ref": "#/components/schemas/BulkInvoiceImportSummary" },
+          "errors": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BulkInvoiceImportError" }
+          }
+        }
+      },
+      "BulkInvoiceImportSummary": {
+        "type": "object",
+        "required": [ "totalInvoices", "createdInvoices", "skippedInvoices", "failedInvoices", "createdLines" ],
+        "properties": {
+          "totalInvoices": { "type": "integer", "format": "int32" },
+          "createdInvoices": { "type": "integer", "format": "int32" },
+          "skippedInvoices": { "type": "integer", "format": "int32" },
+          "failedInvoices": { "type": "integer", "format": "int32" },
+          "createdLines": { "type": "integer", "format": "int32" }
+        }
+      },
+      "BulkInvoiceImportError": {
+        "type": "object",
+        "required": [ "scope", "errorCode", "message" ],
+        "properties": {
+          "scope": { "type": "string", "enum": [ "file", "invoice", "line", "seller", "buyer", "address", "vat_rate" ] },
+          "errorCode": { "type": "string" },
+          "message": { "type": "string" },
+          "path": { "type": "string", "nullable": true },
+          "invoiceIndex": { "type": "integer", "nullable": true },
+          "lineIndex": { "type": "integer", "nullable": true },
+          "field": { "type": "string", "nullable": true },
+          "sellerTaxNumber": { "type": "string", "nullable": true },
+          "sellerName": { "type": "string", "nullable": true },
+          "invoiceNumber": { "type": "string", "nullable": true }
+        }
+      }
+    }
+  }
+}
+""";
+
+    public const string SwaggerHtml = """
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VAT Report API Swagger</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+    pre { padding: 1rem; background: #f6f8fa; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>VAT Report API Swagger</h1>
+  <p>OpenAPI document: <a href="/swagger/v1/swagger.json">/swagger/v1/swagger.json</a></p>
+  <pre id="spec">Loading...</pre>
+  <script>
+    fetch('/swagger/v1/swagger.json').then(r => r.text()).then(t => document.getElementById('spec').textContent = t);
+  </script>
+</body>
+</html>
+""";
+}
