@@ -202,6 +202,12 @@ public sealed class BulkInvoiceImportService(
 
     private async Task<Seller> GetOrCreateSellerAsync(ValidatedParty party, string normalizedTaxNumber, CancellationToken cancellationToken)
     {
+        var trackedSeller = dbContext.Sellers.Local.FirstOrDefault(item => item.TaxNumber == normalizedTaxNumber);
+        if (trackedSeller is not null)
+        {
+            return trackedSeller;
+        }
+
         var seller = await dbContext.Sellers.FirstOrDefaultAsync(item => item.TaxNumber == normalizedTaxNumber, cancellationToken);
         if (seller is not null)
         {
@@ -225,6 +231,12 @@ public sealed class BulkInvoiceImportService(
     private async Task<Address> GetOrCreateAddressAsync(ValidatedAddress address, CancellationToken cancellationToken)
     {
         var hash = ComputeAddressHash(address);
+        var trackedAddress = dbContext.Addresses.Local.FirstOrDefault(item => item.PartyRole == address.AddressRole && item.AddressHash == hash);
+        if (trackedAddress is not null)
+        {
+            return trackedAddress;
+        }
+
         var existing = await dbContext.Addresses.FirstOrDefaultAsync(item => item.PartyRole == address.AddressRole && item.AddressHash == hash, cancellationToken);
         if (existing is not null)
         {
