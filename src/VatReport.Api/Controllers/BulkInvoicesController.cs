@@ -21,10 +21,11 @@ public sealed class BulkInvoicesController(
     public async Task<IActionResult> Template(
         [FromQuery] string? numberOfInvoices,
         [FromQuery] string? maxNumberOfLinesPerInvoice,
+        [FromQuery] string? invoiceNumberPrefix,
         CancellationToken cancellationToken)
     {
         var result = await templateService.GenerateAsync(
-            new BulkInvoiceTemplateQuery(numberOfInvoices, maxNumberOfLinesPerInvoice),
+            new BulkInvoiceTemplateQuery(numberOfInvoices, maxNumberOfLinesPerInvoice, invoiceNumberPrefix),
             cancellationToken);
 
         if (!result.Success)

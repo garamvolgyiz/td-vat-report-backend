@@ -11,12 +11,15 @@ namespace VatReport.Api.Services.BulkInvoices;
 public sealed class BulkInvoiceTemplateService(
     IBulkInvoiceTemplateVatRateProvider vatRateProvider,
     IBulkInvoiceTemplateRandom random,
+    TimeProvider timeProvider,
     BulkInvoiceXmlParser parser,
     BulkInvoiceValidator validator,
     ILogger<BulkInvoiceTemplateService> logger) : IBulkInvoiceTemplateService
 {
     private const int MaxInvoices = 1000;
     private const int MaxLinesPerInvoice = 100;
+    private const int MaxInvoiceNumberPrefixLength = 20;
+    private const int MaxInvoiceNumberLength = 50;
 
     public async Task<BulkInvoiceTemplateResult> GenerateAsync(BulkInvoiceTemplateQuery query, CancellationToken cancellationToken)
     {
@@ -36,11 +39,16 @@ public sealed class BulkInvoiceTemplateService(
 
         var invoiceCount = parsedQuery!.NumberOfInvoices;
         var maxLineCount = parsedQuery.MaxNumberOfLinesPerInvoice;
-        logger.LogInformation("Bulk invoice template generation started. InvoiceCount={InvoiceCount} MaxLineCount={MaxLineCount}", invoiceCount, maxLineCount);
+        var invoiceNumberPrefix = parsedQuery.InvoiceNumberPrefix;
+        logger.LogInformation(
+            "Bulk invoice template generation started. InvoiceCount={InvoiceCount} MaxLineCount={MaxLineCount} InvoiceNumberPrefixLength={InvoiceNumberPrefixLength}",
+            invoiceCount,
+            maxLineCount,
+            invoiceNumberPrefix.Length);
 
         try
         {
-            var xml = WriteXml(invoiceCount, maxLineCount, activeVatRates);
+            var xml = WriteXml(invoiceCount, maxLineCount, invoiceNumberPrefix, activeVatRates);
             var xmlBytes = Encoding.UTF8.GetBytes(xml);
             var (document, parseErrors) = parser.Parse(xmlBytes);
             if (document is null)
@@ -73,14 +81,14 @@ public sealed class BulkInvoiceTemplateService(
         }
     }
 
-    private string WriteXml(int invoiceCount, int maxLineCount, IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates)
+    private string WriteXml(int invoiceCount, int maxLineCount, string invoiceNumberPrefix, IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var invoices = new XElement("invoices");
 
         for (var invoiceIndex = 1; invoiceIndex <= invoiceCount; invoiceIndex++)
         {
-            invoices.Add(CreateInvoice(invoiceIndex, maxLineCount, vatRates, today));
+            invoices.Add(CreateInvoice(invoiceIndex, maxLineCount, invoiceNumberPrefix, vatRates, today));
         }
 
         var document = new XDocument(
@@ -102,7 +110,7 @@ public sealed class BulkInvoiceTemplateService(
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    private XElement CreateInvoice(int invoiceIndex, int maxLineCount, IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates, DateOnly today)
+    private XElement CreateInvoice(int invoiceIndex, int maxLineCount, string invoiceNumberPrefix, IReadOnlyList<BulkInvoiceTemplateVatRate> vatRates, DateOnly today)
     {
         var lineCount = random.Next(1, maxLineCount + 1);
         var lines = new XElement("lines");
@@ -135,9 +143,10 @@ public sealed class BulkInvoiceTemplateService(
         }
 
         var direction = random.Next(0, 2) == 0 ? "outbound" : "inbound";
+        var generatedBaseNumber = $"{(direction == "outbound" ? "OUT" : "IN")}-{today.Year}-{invoiceIndex:0000}";
         return new XElement("invoice",
             new XElement("direction", direction),
-            new XElement("invoiceNumber", $"{(direction == "outbound" ? "OUT" : "IN")}-{today.Year}-{invoiceIndex:000000}"),
+            new XElement("invoiceNumber", $"{invoiceNumberPrefix}{generatedBaseNumber}"),
             new XElement("issueDate", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             new XElement("performanceDate", today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             new XElement("currency", "HUF"),
@@ -174,9 +183,41 @@ public sealed class BulkInvoiceTemplateService(
         var errors = new List<BulkInvoiceTemplateError>();
         var numberOfInvoices = ParseRequiredRange(query.NumberOfInvoices, "numberOfInvoices", "Number of invoices", 1, MaxInvoices, errors);
         var maxNumberOfLinesPerInvoice = ParseRequiredRange(query.MaxNumberOfLinesPerInvoice, "maxNumberOfLinesPerInvoice", "Maximum number of lines per invoice", 1, MaxLinesPerInvoice, errors);
+        var invoiceNumberPrefix = ValidateInvoiceNumberPrefix(query.InvoiceNumberPrefix, errors);
+        ValidateInvoiceNumberLength(invoiceNumberPrefix, errors);
         return errors.Count == 0
-            ? (new ParsedBulkInvoiceTemplateQuery(numberOfInvoices!.Value, maxNumberOfLinesPerInvoice!.Value), errors)
+            ? (new ParsedBulkInvoiceTemplateQuery(numberOfInvoices!.Value, maxNumberOfLinesPerInvoice!.Value, invoiceNumberPrefix), errors)
             : (null, errors);
+    }
+
+    private static string ValidateInvoiceNumberPrefix(string? value, List<BulkInvoiceTemplateError> errors)
+    {
+        var prefix = value?.Trim() ?? string.Empty;
+        if (prefix.Length > MaxInvoiceNumberPrefixLength)
+        {
+            errors.Add(new BulkInvoiceTemplateError("invoiceNumberPrefix", "invalid_range", "Invoice number prefix must be at most 20 characters."));
+        }
+
+        if (prefix.Any(character => !IsAllowedInvoiceNumberPrefixCharacter(character)))
+        {
+            errors.Add(new BulkInvoiceTemplateError("invoiceNumberPrefix", "invalid_format", "Invoice number prefix may contain letters, digits, '.', '_', '/', and '-' only."));
+        }
+
+        return prefix;
+    }
+
+    private static void ValidateInvoiceNumberLength(string invoiceNumberPrefix, List<BulkInvoiceTemplateError> errors)
+    {
+        const string longestGeneratedBaseNumber = "OUT-9999-1000";
+        if (invoiceNumberPrefix.Length + longestGeneratedBaseNumber.Length > MaxInvoiceNumberLength)
+        {
+            errors.Add(new BulkInvoiceTemplateError("invoiceNumberPrefix", "invalid_range", "Generated invoice number must be at most 50 characters."));
+        }
+    }
+
+    private static bool IsAllowedInvoiceNumberPrefixCharacter(char character)
+    {
+        return char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '/' or '-';
     }
 
     private static int? ParseRequiredRange(string? value, string field, string label, int min, int max, List<BulkInvoiceTemplateError> errors)
@@ -246,4 +287,4 @@ public sealed class BulkInvoiceTemplateRandom : IBulkInvoiceTemplateRandom
     public int Next(int minValue, int maxValue) => Random.Shared.Next(minValue, maxValue);
 }
 
-internal sealed record ParsedBulkInvoiceTemplateQuery(int NumberOfInvoices, int MaxNumberOfLinesPerInvoice);
+internal sealed record ParsedBulkInvoiceTemplateQuery(int NumberOfInvoices, int MaxNumberOfLinesPerInvoice, string InvoiceNumberPrefix);

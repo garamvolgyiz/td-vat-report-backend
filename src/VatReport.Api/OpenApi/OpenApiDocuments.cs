@@ -26,6 +26,18 @@ public static class OpenApiDocuments
             "in": "query",
             "required": true,
             "schema": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 100 }
+          },
+          {
+            "name": "invoiceNumberPrefix",
+            "in": "query",
+            "required": false,
+            "description": "Optional prefix prepended to generated invoice numbers. Allowed characters: letters, digits, '.', '_', '/', and '-'.",
+            "schema": {
+              "type": "string",
+              "maxLength": 20,
+              "pattern": "^[A-Za-z0-9._/-]*$",
+              "example": "TEST-"
+            }
           }
         ],
         "responses": {

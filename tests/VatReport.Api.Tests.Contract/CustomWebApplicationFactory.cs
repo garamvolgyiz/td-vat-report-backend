@@ -78,12 +78,20 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ]));
             }
 
+            var invoiceNumberPrefix = query.InvoiceNumberPrefix?.Trim() ?? string.Empty;
+            if (invoiceNumberPrefix.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('.' or '_' or '/' or '-')))
+            {
+                return Task.FromResult(BulkInvoiceTemplateResult.Failed([
+                    new BulkInvoiceTemplateError("invoiceNumberPrefix", "invalid_format", "Invoice number prefix may contain letters, digits, '.', '_', '/', and '-' only.")
+                ]));
+            }
+
             const string xml = """
                 <?xml version="1.0" encoding="utf-8"?>
-                <VatDeclarationImport version="1.0"><invoices><invoice><direction>outbound</direction><invoiceNumber>OUT-2026-0001</invoiceNumber><issueDate>2026-06-18</issueDate><performanceDate>2026-06-18</performanceDate><currency>HUF</currency><exchangeRate>1.000000</exchangeRate><totals><netTotal>100.00</netTotal><vatTotal>27.00</vatTotal><grossTotal>127.00</grossTotal></totals><seller><name>Generated Seller Kft.</name><taxNumber>12345678-2-42</taxNumber><address><addressRole>seller</addressRole><countryCode>HU</countryCode><postalCode>1111</postalCode><city>Budapest</city><line1>Example street 1.</line1></address></seller><buyer><name>Generated Buyer Zrt.</name><taxNumber>87654321-1-42</taxNumber><address><addressRole>buyer</addressRole><countryCode>HU</countryCode><postalCode>2222</postalCode><city>Budapest</city><line1>Example avenue 2.</line1></address></buyer><lines><line><lineNumber>1</lineNumber><name>Generated item</name><quantity>1.00</quantity><unitPriceNet>100.00</unitPriceNet><netTotal>100.00</netTotal><vatRate>27</vatRate><vatAmount>27.00</vatAmount><grossTotal>127.00</grossTotal></line></lines></invoice></invoices></VatDeclarationImport>
+                <VatDeclarationImport version="1.0"><invoices><invoice><direction>outbound</direction><invoiceNumber>{0}OUT-2026-0001</invoiceNumber><issueDate>2026-06-18</issueDate><performanceDate>2026-06-18</performanceDate><currency>HUF</currency><exchangeRate>1.000000</exchangeRate><totals><netTotal>100.00</netTotal><vatTotal>27.00</vatTotal><grossTotal>127.00</grossTotal></totals><seller><name>Generated Seller Kft.</name><taxNumber>12345678-2-42</taxNumber><address><addressRole>seller</addressRole><countryCode>HU</countryCode><postalCode>1111</postalCode><city>Budapest</city><line1>Example street 1.</line1></address></seller><buyer><name>Generated Buyer Zrt.</name><taxNumber>87654321-1-42</taxNumber><address><addressRole>buyer</addressRole><countryCode>HU</countryCode><postalCode>2222</postalCode><city>Budapest</city><line1>Example avenue 2.</line1></address></buyer><lines><line><lineNumber>1</lineNumber><name>Generated item</name><quantity>1.00</quantity><unitPriceNet>100.00</unitPriceNet><netTotal>100.00</netTotal><vatRate>27</vatRate><vatAmount>27.00</vatAmount><grossTotal>127.00</grossTotal></line></lines></invoice></invoices></VatDeclarationImport>
                 """;
 
-            return Task.FromResult(BulkInvoiceTemplateResult.Ok(xml));
+            return Task.FromResult(BulkInvoiceTemplateResult.Ok(string.Format(System.Globalization.CultureInfo.InvariantCulture, xml, invoiceNumberPrefix)));
         }
     }
 }
