@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Globalization;
 using VatReport.Api.Models.BulkInvoices;
 using VatReport.Api.Services.BulkInvoices;
 using VatReport.Api.Services;
@@ -86,12 +87,67 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ]));
             }
 
+            var issueDateResult = ResolveIssueDate(query);
+            if (issueDateResult.Error is not null)
+            {
+                return Task.FromResult(BulkInvoiceTemplateResult.Failed([issueDateResult.Error]));
+            }
+
             const string xml = """
                 <?xml version="1.0" encoding="utf-8"?>
-                <VatDeclarationImport version="1.0"><invoices><invoice><direction>outbound</direction><invoiceNumber>{0}OUT-2026-0001</invoiceNumber><issueDate>2026-06-18</issueDate><performanceDate>2026-06-18</performanceDate><currency>HUF</currency><exchangeRate>1.000000</exchangeRate><totals><netTotal>100.00</netTotal><vatTotal>27.00</vatTotal><grossTotal>127.00</grossTotal></totals><seller><name>Generated Seller Kft.</name><taxNumber>12345678-2-42</taxNumber><address><addressRole>seller</addressRole><countryCode>HU</countryCode><postalCode>1111</postalCode><city>Budapest</city><line1>Example street 1.</line1></address></seller><buyer><name>Generated Buyer Zrt.</name><taxNumber>87654321-1-42</taxNumber><address><addressRole>buyer</addressRole><countryCode>HU</countryCode><postalCode>2222</postalCode><city>Budapest</city><line1>Example avenue 2.</line1></address></buyer><lines><line><lineNumber>1</lineNumber><name>Generated item</name><quantity>1.00</quantity><unitPriceNet>100.00</unitPriceNet><netTotal>100.00</netTotal><vatRate>27</vatRate><vatAmount>27.00</vatAmount><grossTotal>127.00</grossTotal></line></lines></invoice></invoices></VatDeclarationImport>
+                <VatDeclarationImport version="1.0"><invoices><invoice><direction>outbound</direction><invoiceNumber>{0}OUT-2026-0001</invoiceNumber><issueDate>{1}</issueDate><performanceDate>2026-06-18</performanceDate><currency>HUF</currency><exchangeRate>1.000000</exchangeRate><totals><netTotal>100.00</netTotal><vatTotal>27.00</vatTotal><grossTotal>127.00</grossTotal></totals><seller><name>Generated Seller Kft.</name><taxNumber>12345678-2-42</taxNumber><address><addressRole>seller</addressRole><countryCode>HU</countryCode><postalCode>1111</postalCode><city>Budapest</city><line1>Example street 1.</line1></address></seller><buyer><name>Generated Buyer Zrt.</name><taxNumber>87654321-1-42</taxNumber><address><addressRole>buyer</addressRole><countryCode>HU</countryCode><postalCode>2222</postalCode><city>Budapest</city><line1>Example avenue 2.</line1></address></buyer><lines><line><lineNumber>1</lineNumber><name>Generated item</name><quantity>1.00</quantity><unitPriceNet>100.00</unitPriceNet><netTotal>100.00</netTotal><vatRate>27</vatRate><vatAmount>27.00</vatAmount><grossTotal>127.00</grossTotal></line></lines></invoice></invoices></VatDeclarationImport>
                 """;
 
-            return Task.FromResult(BulkInvoiceTemplateResult.Ok(string.Format(System.Globalization.CultureInfo.InvariantCulture, xml, invoiceNumberPrefix)));
+            return Task.FromResult(BulkInvoiceTemplateResult.Ok(string.Format(CultureInfo.InvariantCulture, xml, invoiceNumberPrefix, issueDateResult.IssueDate)));
+        }
+
+        private static (string IssueDate, BulkInvoiceTemplateError? Error) ResolveIssueDate(BulkInvoiceTemplateQuery query)
+        {
+            var hasIssueDate = !string.IsNullOrWhiteSpace(query.IssueDate);
+            var hasIssueDateFrom = !string.IsNullOrWhiteSpace(query.IssueDateFrom);
+            var hasIssueDateTo = !string.IsNullOrWhiteSpace(query.IssueDateTo);
+
+            if (hasIssueDate && !DateOnly.TryParseExact(query.IssueDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+            {
+                return ("", new BulkInvoiceTemplateError("issueDate", "invalid_date", "issueDate must be a valid ISO date in yyyy-MM-dd format."));
+            }
+
+            if (hasIssueDate && (hasIssueDateFrom || hasIssueDateTo))
+            {
+                return ("", new BulkInvoiceTemplateError("issueDate", "invalid_combination", "Issue date cannot be combined with issue date range parameters."));
+            }
+
+            if (hasIssueDateFrom != hasIssueDateTo)
+            {
+                return ("", new BulkInvoiceTemplateError(hasIssueDateFrom ? "issueDateTo" : "issueDateFrom", "missing_required_field", "Issue date from and issue date to must be provided together."));
+            }
+
+            if (hasIssueDate)
+            {
+                return (query.IssueDate!.Trim(), null);
+            }
+
+            if (hasIssueDateFrom && hasIssueDateTo)
+            {
+                if (!DateOnly.TryParseExact(query.IssueDateFrom, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var issueDateFrom))
+                {
+                    return ("", new BulkInvoiceTemplateError("issueDateFrom", "invalid_date", "issueDateFrom must be a valid ISO date in yyyy-MM-dd format."));
+                }
+
+                if (!DateOnly.TryParseExact(query.IssueDateTo, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var issueDateTo))
+                {
+                    return ("", new BulkInvoiceTemplateError("issueDateTo", "invalid_date", "issueDateTo must be a valid ISO date in yyyy-MM-dd format."));
+                }
+
+                if (issueDateFrom > issueDateTo)
+                {
+                    return ("", new BulkInvoiceTemplateError("issueDateFrom", "invalid_range", "Issue date from must be less than or equal to issue date to."));
+                }
+
+                return (query.IssueDateFrom!.Trim(), null);
+            }
+
+            return ("2026-06-18", null);
         }
     }
 }

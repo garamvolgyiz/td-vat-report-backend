@@ -38,6 +38,27 @@ public static class OpenApiDocuments
               "pattern": "^[A-Za-z0-9._/-]*$",
               "example": "TEST-"
             }
+          },
+          {
+            "name": "issueDate",
+            "in": "query",
+            "required": false,
+            "description": "Exact issue date for every generated invoice. Cannot be combined with issueDateFrom or issueDateTo.",
+            "schema": { "type": "string", "format": "date", "example": "2026-06-18" }
+          },
+          {
+            "name": "issueDateFrom",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive lower issue date bound. Must be provided together with issueDateTo.",
+            "schema": { "type": "string", "format": "date", "example": "2026-06-01" }
+          },
+          {
+            "name": "issueDateTo",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive upper issue date bound. Must be provided together with issueDateFrom.",
+            "schema": { "type": "string", "format": "date", "example": "2026-06-18" }
           }
         ],
         "responses": {

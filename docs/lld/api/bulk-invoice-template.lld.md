@@ -22,7 +22,7 @@ Out of scope:
 
 ## Source Inputs
 
-- Query parameter generator request.
+- Query parameter generator request, including optional issue date controls.
 - Active VAT rates from `vat_rate`.
 - XML contract in `docs/lld/api/bulk-invoice-template.xml`.
 - Current UTC clock and random provider.
@@ -32,6 +32,8 @@ Out of scope:
 - `Generated XML`: XML payload returned to the caller.
 - `Line count range`: random line count from `1` to
   `maxNumberOfLinesPerInvoice`.
+- `Issue date range`: inclusive date range from `issueDateFrom` to
+  `issueDateTo`; generator chooses one date per invoice.
 
 ## API Contract
 
@@ -42,7 +44,7 @@ Generates one XML document.
 Query parameters:
 
 ```text
-GET /api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5&invoiceNumberPrefix=TEST-
+GET /api/v1/bulk-invoices/template?numberOfInvoices=10&maxNumberOfLinesPerInvoice=5&invoiceNumberPrefix=TEST-&issueDateFrom=2026-06-01&issueDateTo=2026-06-18
 ```
 
 Query parameter rules:
@@ -50,6 +52,17 @@ Query parameter rules:
 - `numberOfInvoices` required, integer from `1` to `1000`.
 - `maxNumberOfLinesPerInvoice` required, integer from `1` to `100`.
 - `invoiceNumberPrefix` optional, string, trimmed, default empty.
+- `issueDate` optional, ISO date `yyyy-MM-dd`; when present, every generated
+  invoice uses this value as `<issueDate>`.
+- `issueDateFrom` optional, ISO date `yyyy-MM-dd`.
+- `issueDateTo` optional, ISO date `yyyy-MM-dd`.
+- `issueDateFrom` and `issueDateTo` must be provided together.
+- `issueDateFrom` must be less than or equal to `issueDateTo`.
+- `issueDate` cannot be combined with `issueDateFrom` or `issueDateTo`.
+- If `issueDateFrom` and `issueDateTo` are present, generator chooses a random
+  issue date in the inclusive range for each invoice.
+- If no issue date parameter is present, generator uses current UTC date as
+  `<issueDate>` for every invoice.
 - `invoiceNumberPrefix` max length is `20`.
 - `invoiceNumberPrefix` may contain letters, digits, `.`, `_`, `/`, and `-`.
 - Generated `invoiceNumber` is `{invoiceNumberPrefix}{generatedBaseNumber}`.
@@ -60,6 +73,8 @@ Query parameter rules:
   for each invoice.
 - Generator can randomize direction, seller, buyer, dates, VAT rate, quantity,
   and amounts within configured business limits.
+- `issueDate` generation is controlled by the date rules above and must remain
+  ISO `yyyy-MM-dd` in the XML.
 
 Success response, HTTP `200`:
 
@@ -104,6 +119,9 @@ Do not return JSON wrapper and raw XML in the same response.
   and `lines`.
 - Each generated `invoiceNumber` uses the optional `invoiceNumberPrefix` before
   the generated base number and remains unique inside the generated XML.
+- Each invoice `issueDate` uses either the exact requested `issueDate`, a random
+  date in `issueDateFrom..issueDateTo`, or current UTC date when no date
+  parameter is provided.
 - Each seller and buyer includes one address with correct `addressRole`.
 - Each line includes `lineNumber`, `name`, `quantity`, `unitPriceNet`,
   `netTotal`, `vatRate`, `vatAmount`, and `grossTotal`.
@@ -117,10 +135,15 @@ Do not return JSON wrapper and raw XML in the same response.
 3. Generate invoice headers, parties, addresses, lines, and totals.
 4. Build invoice numbers with the validated optional prefix and generated base
    numbers.
-5. Serialize XML with deterministic element order and UTF-8 encoding.
-6. Validate generated XML by the same XML parser and validator used by the
+5. Resolve the issue date strategy:
+   - exact `issueDate`;
+   - random inclusive date from `issueDateFrom..issueDateTo`;
+   - current UTC date when no date parameter is supplied.
+6. Generate one `issueDate` per invoice from the resolved strategy.
+7. Serialize XML with deterministic element order and UTF-8 encoding.
+8. Validate generated XML by the same XML parser and validator used by the
    import API.
-7. Return XML body with download headers.
+9. Return XML body with download headers.
 
 ## Persistence
 
@@ -140,6 +163,13 @@ Do not return JSON wrapper and raw XML in the same response.
 - Reject `invoiceNumberPrefix` longer than `20` with `invalid_range`.
 - Reject `invoiceNumberPrefix` containing unsupported characters with
   `invalid_format`.
+- Reject `issueDate`, `issueDateFrom`, or `issueDateTo` not in `yyyy-MM-dd`
+  format with `invalid_date`.
+- Reject only one of `issueDateFrom` or `issueDateTo` being present with
+  `missing_required_field`.
+- Reject `issueDate` combined with `issueDateFrom` or `issueDateTo` with
+  `invalid_combination`.
+- Reject `issueDateFrom > issueDateTo` with `invalid_range`.
 - Reject generated invoice numbers longer than `50` with `invalid_range`.
 - Reject generation when no active VAT rates exist with `missing_vat_rates`.
 - All generated amounts use `decimal` math and 0.01 rounding.
@@ -150,7 +180,11 @@ Do not return JSON wrapper and raw XML in the same response.
 - `missing_required_field`: required query parameter is missing.
 - `invalid_format`: query parameter is not a valid integer.
 - `invalid_format`: `invoiceNumberPrefix` contains unsupported characters.
+- `invalid_date`: issue date parameter is not a valid ISO `yyyy-MM-dd` date.
+- `invalid_combination`: exact `issueDate` is combined with issue date range
+  parameters.
 - `invalid_range`: numeric query parameter is outside allowed range.
+- `invalid_range`: `issueDateFrom` is later than `issueDateTo`.
 - `invalid_range`: `invoiceNumberPrefix` or generated invoice number exceeds
   allowed length.
 - `missing_vat_rates`: no active VAT rates configured.
@@ -160,7 +194,7 @@ Do not return JSON wrapper and raw XML in the same response.
 
 - Log template generation start and finish with correlation ID, user ID when
   available, invoice count, max line count, invoice number prefix length,
-  status, and duration.
+  issue date mode, issue date range bounds when provided, status, and duration.
 - Do not log full generated XML or tax numbers.
 - Do not persist generated payload references for audit or repeat download.
 
@@ -176,6 +210,13 @@ Do not return JSON wrapper and raw XML in the same response.
 - Empty `invoiceNumberPrefix` keeps existing generated invoice number format.
 - `invoiceNumberPrefix=TEST-` generates invoice numbers such as
   `TEST-OUT-2026-0001`.
+- `issueDate=2026-06-18` generates every invoice with
+  `<issueDate>2026-06-18</issueDate>`.
+- `issueDateFrom=2026-06-01&issueDateTo=2026-06-18` generates each invoice
+  with an issue date inside that inclusive range.
+- `issueDateFrom=2026-06-18&issueDateTo=2026-06-18` is valid and behaves like
+  exact `issueDate` for issue date generation.
+- Missing all issue date parameters uses current UTC date.
 
 ## .NET Implementation Notes
 
@@ -184,6 +225,10 @@ Do not return JSON wrapper and raw XML in the same response.
   `GeneratedInvoiceFactory`, `BulkInvoiceXmlWriter`, and `VatRateResolver`.
 - Reuse import DTOs, total calculator, and import validator where possible.
 - Keep prefix validation in query validation before generation starts.
+- Keep issue date parsing and combination validation in query validation before
+  generation starts.
+- Model parsed date selection as an exact date or inclusive range so generation
+  code does not re-parse raw strings.
 - Pass `CancellationToken` through generation and validation operations.
 
 ## Assumptions
@@ -193,6 +238,9 @@ Do not return JSON wrapper and raw XML in the same response.
 - Random generation does not need cryptographic randomness.
 - Generated base invoice numbers keep the existing direction/year/sequence
   format, for example `OUT-2026-0001`.
+- Issue date parameters control only generated `<issueDate>`. Generated
+  `<performanceDate>` keeps existing generator behavior unless a separate
+  request parameter is added.
 
 ## Unit Test Strategy
 
@@ -203,6 +251,13 @@ Do not return JSON wrapper and raw XML in the same response.
 - `GivenInvalidRange_WhenQueryValidated_ThenInvalidRangeErrorReturned`
 - `GivenInvoiceNumberPrefix_WhenTemplateGenerated_ThenInvoiceNumbersStartWithPrefix`
 - `GivenInvalidInvoiceNumberPrefix_WhenQueryValidated_ThenInvalidFormatErrorReturned`
+- `GivenIssueDate_WhenTemplateGenerated_ThenEveryInvoiceUsesRequestedIssueDate`
+- `GivenIssueDateRange_WhenTemplateGenerated_ThenEachInvoiceIssueDateIsInsideRange`
+- `GivenNoIssueDateParameter_WhenTemplateGenerated_ThenIssueDateUsesCurrentUtcDate`
+- `GivenInvalidIssueDate_WhenQueryValidated_ThenInvalidDateErrorReturned`
+- `GivenPartialIssueDateRange_WhenQueryValidated_ThenMissingRequiredFieldErrorReturned`
+- `GivenIssueDateAndRange_WhenQueryValidated_ThenInvalidCombinationErrorReturned`
+- `GivenIssueDateFromAfterIssueDateTo_WhenQueryValidated_ThenInvalidRangeErrorReturned`
 - `GivenNoActiveVatRates_WhenGenerated_ThenMissingVatRatesErrorReturned`
 - `GivenTemplateGenerated_WhenCompleted_ThenNoDatabaseWritesOccur`
 
@@ -215,6 +270,10 @@ writer tests.
 - Validate generated XML against importer parser and validator.
 - Verify optional `invoiceNumberPrefix` query parameter affects generated
   `invoiceNumber` values without changing XML shape.
+- Verify optional `issueDate` query parameter affects generated `issueDate`
+  values without changing XML shape.
+- Verify optional `issueDateFrom` and `issueDateTo` query parameters generate
+  invoice issue dates inside the inclusive range without changing XML shape.
 - Verify `Content-Type`, `Content-Disposition`, status codes, and JSON error
   body.
 - Verify generated XML remains backward compatible for XML version `1.0`.

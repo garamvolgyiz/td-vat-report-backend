@@ -80,6 +80,43 @@ public sealed class BulkInvoiceImportApiTests : IClassFixture<CustomWebApplicati
     }
 
     [Fact]
+    public async Task Template_applies_issue_date()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=1&maxNumberOfLinesPerInvoice=1&issueDate=2026-06-01");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("<issueDate>2026-06-01</issueDate>", body);
+    }
+
+    [Fact]
+    public async Task Template_applies_issue_date_range()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=1&maxNumberOfLinesPerInvoice=1&issueDateFrom=2026-06-01&issueDateTo=2026-06-18");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("<issueDate>2026-06-01</issueDate>", body);
+    }
+
+    [Fact]
+    public async Task Template_returns_bad_request_for_invalid_issue_date_combination()
+    {
+        var client = factory.CreateApiClient(true);
+
+        var response = await client.GetAsync("/api/v1/bulk-invoices/template?numberOfInvoices=1&maxNumberOfLinesPerInvoice=1&issueDate=2026-06-01&issueDateFrom=2026-06-01&issueDateTo=2026-06-18");
+        var payload = await response.Content.ReadFromJsonAsync<BulkInvoiceTemplateErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Contains(payload!.Errors, error => error.Field == "issueDate" && error.ErrorCode == "invalid_combination");
+    }
+
+    [Fact]
     public async Task Import_accepts_application_xml()
     {
         var client = factory.CreateApiClient(true);
@@ -117,6 +154,7 @@ public sealed class BulkInvoiceImportApiTests : IClassFixture<CustomWebApplicati
         Assert.Contains("/api/v1/bulk-invoices/template", body);
         Assert.Contains("/api/v1/bulk-invoices/import", body);
         Assert.Contains("invoiceNumberPrefix", body);
+        Assert.Contains("issueDateFrom", body);
         Assert.Contains("multipart/form-data", body);
     }
 }
