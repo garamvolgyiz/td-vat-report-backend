@@ -4,9 +4,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Globalization;
+using System.Text;
 using VatReport.Api.Models.BulkInvoices;
+using VatReport.Api.Models.VatDeclarations;
 using VatReport.Api.Services.BulkInvoices;
 using VatReport.Api.Services;
+using VatReport.Api.Services.VatDeclarations;
 
 namespace VatReport.Api.Tests.Contract;
 
@@ -36,6 +39,10 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 services.AddSingleton<IBulkInvoiceImportService, StubBulkInvoiceImportService>();
                 services.RemoveAll<IBulkInvoiceTemplateService>();
                 services.AddSingleton<IBulkInvoiceTemplateService, StubBulkInvoiceTemplateService>();
+                services.RemoveAll<IVatDeclarationReportService>();
+                services.AddSingleton<IVatDeclarationReportService, StubVatDeclarationReportService>();
+                services.RemoveAll<IVatDeclarationPdfRenderer>();
+                services.AddSingleton<IVatDeclarationPdfRenderer, StubVatDeclarationPdfRenderer>();
             });
         }).CreateClient();
     }
@@ -148,6 +155,49 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             }
 
             return ("2026-06-18", null);
+        }
+    }
+
+    private sealed class StubVatDeclarationReportService : IVatDeclarationReportService
+    {
+        private static readonly Guid KnownSellerId = Guid.Parse("8c4e5d7c-5bb1-4af2-9a19-c4c8d1df7ce2");
+
+        public Task<SellerListResponse> ListSellersAsync(CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new SellerListResponse([
+                new SellerListItemDto(KnownSellerId, "ABC Kft.", "12345678-2-42"),
+                new SellerListItemDto(Guid.Parse("b2f1a9c8-03cc-47aa-8dbe-7d6f1f6c2d91"), "Sample Trade Zrt.", "22334455-2-42")
+            ]));
+        }
+
+        public Task<VatDeclarationReportServiceResult> GenerateReportAsync(VatDeclarationReportQuery query, CancellationToken cancellationToken)
+        {
+            var (request, errors) = VatDeclarationReportValidation.Validate(query);
+            if (request is null)
+            {
+                return Task.FromResult(VatDeclarationReportServiceResult.BadRequest(errors));
+            }
+
+            if (request.SellerId != KnownSellerId)
+            {
+                return Task.FromResult(VatDeclarationReportServiceResult.NotFound(
+                    new VatDeclarationReportError("sellerId", "seller_not_found", "Seller was not found.")));
+            }
+
+            var report = new VatDeclarationReportResult(
+                new VatDeclarationReportHeader(KnownSellerId, "ABC Kft.", request.DateFrom, request.DateTo),
+                [new VatDeclarationReportRow(5m, 12500m, 625m, 13125m)],
+                [new VatDeclarationReportRow(5m, 25000m, 1250m, 26250m)]);
+
+            return Task.FromResult(VatDeclarationReportServiceResult.Ok(report));
+        }
+    }
+
+    private sealed class StubVatDeclarationPdfRenderer : IVatDeclarationPdfRenderer
+    {
+        public Task<byte[]> RenderAsync(VatDeclarationReportResult report, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(Encoding.ASCII.GetBytes("%PDF-1.4\nABC Kft.\nInbound\nOutbound\n%%EOF"));
         }
     }
 }
