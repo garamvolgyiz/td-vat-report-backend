@@ -32,10 +32,10 @@ Create `.env` from `.env.example`, then start the API container on `proxy-net`:
 docker compose up -d api
 ```
 
-Run migrations with the one-shot `db` container:
+Run migrations with the one-shot `migrate` container:
 
 ```bash
-docker compose --profile migrate run --rm db
+docker compose --profile migrate run --rm migrate
 ```
 
 `proxy-net` must already exist because nginx is expected to join the same
