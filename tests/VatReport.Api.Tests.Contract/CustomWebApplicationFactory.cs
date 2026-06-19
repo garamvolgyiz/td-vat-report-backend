@@ -27,7 +27,9 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 {
                     ["Authentication:Enabled"] = "false",
                     ["ConnectionStrings:Postgres"] = "Host=localhost;Port=5432;Database=vat_report;Username=vat_report;Password=change_me",
-                    ["Api:Port"] = "5003"
+                    ["Api:Port"] = "5003",
+                    ["Cors:AllowedOrigins:0"] = "http://localhost:3000",
+                    ["Cors:AllowedOrigins:1"] = "http://127.0.0.1:3000"
                 });
             });
 

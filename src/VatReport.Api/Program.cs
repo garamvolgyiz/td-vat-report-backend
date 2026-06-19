@@ -33,6 +33,26 @@ builder.Services.AddOptions<BulkInvoiceImportOptions>()
     .Validate(options => options.MaxUploadBytes is > 0 and <= 100 * 1024 * 1024, "BulkInvoiceImport:MaxUploadBytes must be between 1 byte and 100 MiB.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<CorsOptions>()
+    .Bind(builder.Configuration.GetSection(CorsOptions.SectionName))
+    .Validate(options => options.AllowedOrigins.All(origin => Uri.TryCreate(origin, UriKind.Absolute, out _)),
+        "Cors:AllowedOrigins entries must be absolute origins.")
+    .ValidateOnStart();
+
+var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
+if (corsOptions.AllowedOrigins.Length > 0)
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddDefaultPolicy(policy =>
+        {
+            policy.WithOrigins(corsOptions.AllowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        });
+    });
+}
+
 var postgresConnectionString = builder.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("ConnectionStrings:Postgres is missing.");
 
@@ -94,6 +114,11 @@ app.MapGet("/swagger/v1/swagger.json", () => Results.Text(OpenApiDocuments.V1Jso
     .AllowAnonymous();
 app.MapGet("/swagger", () => Results.Text(OpenApiDocuments.SwaggerHtml, "text/html"))
     .AllowAnonymous();
+
+if (corsOptions.AllowedOrigins.Length > 0)
+{
+    app.UseCors();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
