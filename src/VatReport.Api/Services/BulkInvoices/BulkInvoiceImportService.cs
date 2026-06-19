@@ -51,15 +51,13 @@ public sealed class BulkInvoiceImportService(
             CreatedAtUtc = now
         };
 
-        dbContext.ImportBatches.Add(batch);
-        await dbContext.SaveChangesAsync(cancellationToken);
-
         var (document, fileErrors) = parser.Parse(payload);
         if (document is null)
         {
             batch.Status = "failed";
             batch.CompletedAtUtc = DateTime.UtcNow;
             AddErrors(batch, fileErrors, batch.CompletedAtUtc.Value);
+            dbContext.ImportBatches.Add(batch);
             await dbContext.SaveChangesAsync(cancellationToken);
             return ToResponse(batch, batch.Errors);
         }
@@ -86,6 +84,8 @@ public sealed class BulkInvoiceImportService(
         ParsedBulkInvoiceDocument document,
         CancellationToken cancellationToken)
     {
+        dbContext.ImportBatches.Add(batch);
+
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var activeVatRates = await dbContext.VatRates
             .Where(rate => rate.IsActive &&
