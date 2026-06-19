@@ -1,0 +1,40 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: api
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Api__Port: ${Api__Port:-5003}
+      Authentication__Enabled: ${Authentication__Enabled:-false}
+      Authentication__Authority: ${Authentication__Authority:-https://your-issuer.example.com}
+      Authentication__Audience: ${Authentication__Audience:-vat-report-api}
+      ConnectionStrings__Postgres: ${ConnectionStrings__Postgres:-Host=postgres;Port=5432;Database=${POSTGRES_DB:-vatreport};Username=${POSTGRES_USER:-vatreport};Password=${POSTGRES_PASSWORD:-vatreport123}}
+    ports:
+      - "5003:5003"
+    restart: unless-stopped
+    networks:
+      - proxy-net
+
+  migrate:
+    profiles:
+      - migrate
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrate
+    container_name: db-migrate
+    env_file:
+      - .env
+    environment:
+      ConnectionStrings__Postgres: ${ConnectionStrings__Postgres:-Host=postgres;Port=5432;Database=${POSTGRES_DB:-vatreport};Username=${POSTGRES_USER:-vatreport};Password=${POSTGRES_PASSWORD:-vatreport123}}
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    external: true
