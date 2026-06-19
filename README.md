@@ -24,6 +24,24 @@ dotnet run --project src/VatReport.Api/VatReport.Api.csproj
 Set `Authentication__Enabled=true` plus `Authentication__Authority` and
 `Authentication__Audience` when wiring real bearer auth.
 
+## Docker
+
+Create `.env` from `.env.example`, then start the API container on `proxy-net`:
+
+```bash
+docker compose up -d api
+```
+
+Run migrations with the one-shot `db` container:
+
+```bash
+docker compose --profile migrate run --rm db
+```
+
+`proxy-net` must already exist because nginx is expected to join the same
+external network. Set `ConnectionStrings__Postgres` to a host reachable from
+inside the container; `localhost` only works if Postgres is running in the same container namespace.
+
 ## Database Migration
 
 ```bash

@@ -1,0 +1,7 @@
+**/bin
+**/obj
+.git
+.gitignore
+.vscode
+.env
+README.md
