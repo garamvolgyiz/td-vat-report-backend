@@ -12,6 +12,33 @@
 - `docs/lld/api/bulk-invoice-template.xml` - uploadable XML template sample
 - `docs/lld/models/vat-import-domain.lld.md` - VAT import persistence model
 
+## Out Of Scope From LLDs
+
+Bulk invoice import API:
+
+- VAT declaration submission.
+- Manual correction UI.
+- Non-XML import formats.
+
+Bulk invoice template API:
+
+- Production invoice creation.
+- Editing generated XML after creation.
+- Non-XML template formats.
+
+VAT declaration report API:
+
+- VAT declaration submission to an external authority.
+- Editing imported invoices.
+- Report snapshots, caching, or report history tables.
+- Changing bulk invoice import persistence rules.
+
+VAT import domain model:
+
+- VAT declaration submission model.
+- Customer master data beyond imported buyer fields.
+- Accounting ledger posting.
+
 ## Run
 
 ```bash
